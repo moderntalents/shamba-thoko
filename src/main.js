@@ -602,13 +602,19 @@ const moreItems = () => (isSeller() ? [...TABS.slice(1, 4), ['orders', '📋']] 
 const moreBadge = () => cnt() + pendN() + rideN(); // aggregate, from the same existing counts used today
 V.more = () => `<h2>${esc(t('more'))}</h2><div class="card">${moreItems().map(([k, i]) => `<button class="mr" data-a="tab" data-v="${k}"><span aria-hidden="true">${i}</span><span>${esc(t(k))}</span>${k == 'cart' && cnt() ? ` <b aria-label="${cnt()}">${cnt()}</b>` : k == 'orders' && pendN() ? ` <b aria-label="${pendN()}">${pendN()}</b>` : k == 'rides' && rideN() ? ` <b aria-label="${rideN()}">${rideN()}</b>` : ''}</button>`).join('')}</div>`;
 A.soon = () => toast(t('comingSoon'));
+// Phase 2 (nav-prototype-alignment branch): Browse screen. County-first, stable, never-exclusive partition of the
+// same already-loaded, already-sorted (newest-first), already-hidden-filtered list() Shop reads via all(). A plain
+// filter-based partition is enough to satisfy "buyer's county first, newest within it, every other county after,
+// also newest, nothing ever excluded" because all() already arrives newest-first and Array#filter is stable.
+const browseSort = (list, myCounty) => (myCounty ? [...list.filter((p) => p.y == myCounty), ...list.filter((p) => p.y != myCounty)] : list);
+V.browse = () => `<div class="grid">${(() => { const l = browseSort(all(), S.profile && S.profile.county); return !S.loaded ? `<p class="mut">…</p>` : l.length ? l.map(cardHtml).join('') : `<p class="mut">${t('none')}</p>`; })()}</div>`;
 const _chrome0 = chrome;
 chrome = function () {
   _chrome0();
   const mb = $('#mmore');
   if (mb) { mb.hidden = !NAV5; if (NAV5) { mb.textContent = t('more') + (moreBadge() ? ' · ' + moreBadge() : ''); } }
   if (!NAV5) return; // flag off: stop here, #nav is exactly what the untouched chrome() just rendered above
-  $('#nav').innerHTML = TABS5.map(([k, i]) => `<button data-a="${k == 'browse' || k == 'stores' || k == 'verified' ? 'soon' : 'tab'}" data-v="${k}" ${k == S.tab ? 'aria-current="page"' : ''}><span aria-hidden="true">${i}</span>${t(k == 'shop' ? 'home' : k == 'account' ? 'acct' : k)}</button>`).join('');
+  $('#nav').innerHTML = TABS5.map(([k, i]) => `<button data-a="${k == 'stores' || k == 'verified' ? 'soon' : 'tab'}" data-v="${k}" ${k == S.tab ? 'aria-current="page"' : ''}><span aria-hidden="true">${i}</span>${t(k == 'shop' ? 'home' : k == 'account' ? 'acct' : k)}</button>`).join('');
 };
 
 // Android app: Google sign-in comes back to /app-return (the only link the app opens). Finish the sign-in, then
