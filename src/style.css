@@ -36,6 +36,11 @@ nav button[aria-current=page]{color:var(--g);font-weight:700}
 nav b{position:absolute;top:2px;left:55%;background:var(--red);color:var(--on);border-radius:9px;font-size:11px;padding:0 6px}
 .tr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd)}
 .tr:last-child{border:0}
+/* Phase 0 preview scaffold (nav-prototype-alignment branch): More-screen rows. Icon, label, badge in a row
+   instead of reusing .tr's label-left/value-right layout, which pushed the icon far left and label far right. */
+.mr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;cursor:pointer;padding:10px 0;border-bottom:1px solid var(--bd);font-size:15px;color:inherit}
+.mr:last-child{border:0}
+.mr b{margin-left:auto}
 .up{color:var(--g);font-weight:700}.dn{color:var(--red);font-weight:700}
 .qty{display:flex;align-items:center;gap:10px}.qty button{width:44px;height:44px;border-radius:10px;border:1px solid var(--bd);background:var(--card);font-size:18px}
 .opt{display:block;width:100%;text-align:left;min-height:44px;border:1px solid var(--bd);background:var(--card);border-radius:10px;padding:10px 12px;margin-bottom:6px}
@@ -181,6 +186,9 @@ header h1 .brand:hover .logo{box-shadow:inset 0 0 0 1.5px var(--gold2),0 3px 10p
 
 /* Settings in the ☰ menu */
 #mset{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z'/%3E%3C/svg%3E")}
+
+/* "More" in the ☰ menu (Phase 0 preview scaffold, nav-prototype-alignment branch; only shown when ?nav=5 un-hides #mmore) */
+#mmore{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='none'%3E%3Ccircle cx='5' cy='12' r='2'/%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Ccircle cx='19' cy='12' r='2'/%3E%3C/svg%3E")}
 
 /* Admin page (/admin): no shopping menu; the ☰ menu keeps language, settings and log out */
 .adm #nav{display:none}.adm body{padding-bottom:24px}.adm #mset{display:none}

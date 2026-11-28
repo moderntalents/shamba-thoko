@@ -600,7 +600,7 @@ for (const l of ['en', 'sw']) Object.assign(TX[l], NAVTX[l]);
 // item, every role restriction and every individual badge exactly as today, just reached one level deeper.
 const moreItems = () => (isSeller() ? [...TABS.slice(1, 4), ['orders', '📋']] : RD.isRider() ? [...TABS.slice(1, 3), ['rides', '🛵']] : TABS.slice(1));
 const moreBadge = () => cnt() + pendN() + rideN(); // aggregate, from the same existing counts used today
-V.more = () => `<h2>${esc(t('more'))}</h2><div class="card">${moreItems().map(([k, i]) => `<button class="tr" data-a="tab" data-v="${k}" style="width:100%;text-align:left;border:0;background:none;cursor:pointer"><span aria-hidden="true">${i}</span> ${esc(t(k))}${k == 'cart' && cnt() ? ` <b aria-label="${cnt()}">${cnt()}</b>` : k == 'orders' && pendN() ? ` <b aria-label="${pendN()}">${pendN()}</b>` : k == 'rides' && rideN() ? ` <b aria-label="${rideN()}">${rideN()}</b>` : ''}</button>`).join('')}</div>`;
+V.more = () => `<h2>${esc(t('more'))}</h2><div class="card">${moreItems().map(([k, i]) => `<button class="mr" data-a="tab" data-v="${k}"><span aria-hidden="true">${i}</span><span>${esc(t(k))}</span>${k == 'cart' && cnt() ? ` <b aria-label="${cnt()}">${cnt()}</b>` : k == 'orders' && pendN() ? ` <b aria-label="${pendN()}">${pendN()}</b>` : k == 'rides' && rideN() ? ` <b aria-label="${rideN()}">${rideN()}</b>` : ''}</button>`).join('')}</div>`;
 A.soon = () => toast(t('comingSoon'));
 const _chrome0 = chrome;
 chrome = function () {
