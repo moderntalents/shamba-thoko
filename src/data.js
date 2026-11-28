@@ -1,6 +1,9 @@
 export const CATS = ['all', 'produce', 'seedling', 'input'];
 export const COUNTIES = ['All', 'Baringo', 'Bomet', 'Bungoma', 'Busia', 'Elgeyo-Marakwet', 'Embu', 'Garissa', 'Homa Bay', 'Isiolo', 'Kajiado', 'Kakamega', 'Kericho', 'Kiambu', 'Kilifi', 'Kirinyaga', 'Kisii', 'Kisumu', 'Kitui', 'Kwale', 'Laikipia', 'Lamu', 'Machakos', 'Makueni', 'Mandera', 'Marsabit', 'Meru', 'Migori', 'Mombasa', "Murang'a", 'Nairobi', 'Nakuru', 'Nandi', 'Narok', 'Nyamira', 'Nyandarua', 'Nyeri', 'Samburu', 'Siaya', 'Taita-Taveta', 'Tana River', 'Tharaka-Nithi', 'Trans-Nzoia', 'Turkana', 'Uasin Gishu', 'Vihiga', 'Wajir', 'West Pokot'];
 export const TABS = [['shop', '🛒'], ['prices', '📈'], ['doctor', '🩺'], ['sell', '➕'], ['cart', '🧺']];
+// Phase 0 preview scaffold (nav-prototype-alignment branch, flag-gated in main.js): the prototype's fixed
+// 5-tab bar. TABS above is untouched and is still what every existing screen and role uses when the flag is off.
+export const TABS5 = [['shop', '🏠'], ['browse', '🧭'], ['stores', '🏪'], ['verified', '✔️'], ['account', '👤']];
 export const EMO = { produce: '🧺', seedling: '🌱', input: '📦' };
 
 // Guide prices (shown with a note that they are not today's official prices).

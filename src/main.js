@@ -17,6 +17,7 @@ for (const l of ['en', 'sw']) Object.assign(TX[l], STX[l]);
 for (const l of ['en', 'sw']) Object.assign(TX[l], ATX[l]);
 for (const l of ['en', 'sw']) { const { nkr, ...r } = RTX[l]; Object.assign(TX[l], r); TX[l].nk = { ...TX[l].nk, ...nkr }; }
 import { CATS, COUNTIES, TABS, EMO, PRICES, DOC, DEL, LEGAL } from './data.js';
+import { TABS5 } from './data.js'; // Phase 0 preview scaffold only (nav-prototype-alignment branch); see bottom of file
 import { sb, BUCKET, mediaUrl, phoneEmail } from './supabase.js';
 
 const $ = (s) => document.querySelector(s);
@@ -579,6 +580,36 @@ function subscribe() {
 }
 sb.auth.onAuthStateChange((ev) => { if (ev == 'SIGNED_IN' || ev == 'SIGNED_OUT') setTimeout(subscribe, 0); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { Promise.all([loadListings(), VF.loadVerified(), GR.loadPublic()]).then(() => { if (S.tab == 'shop') fill(); }); if (S.user) reloadOrders(); } });
+
+// ------------------------------------------------------------------ Phase 0 preview scaffold (nav-prototype-alignment branch)
+// Adds the prototype's fixed 5-tab bar (Home, Browse, Stores, Verified, Account) and a "More" screen for the tabs
+// it displaces (Prices, Doctor, Sell, Cart/Orders/Rides), gated behind ?nav=5 in the URL and OFF by default.
+// Nothing above this block is edited: TABS, navTabs(), chrome(), render(), every V.* view and every A.* action
+// keep their original code, byte for byte. With the flag off this block has no visible or behavioral effect —
+// `chrome` is reassigned to a wrapper that calls the untouched original first and only does anything more when
+// NAV5 is true. Home and Account on the new bar reuse the existing 'shop' and 'account' tabs/views unchanged;
+// Browse, Stores and Verified have no content yet (that is Phases 2-4) and show a plain "coming soon" notice
+// instead of inventing a screen, so nothing here can be mistaken for finished functionality or real data.
+const NAV5 = /(?:^|[?&])nav=5(?:&|$)/.test(location.search);
+const NAVTX = {
+  en: { browse: 'Browse', stores: 'Stores', verified: 'Verified', more: 'More', comingSoon: 'Not built yet in this preview — coming in a later phase.' },
+  sw: { browse: 'Vinjari', stores: 'Maduka', verified: 'Yamethibitishwa', more: 'Zaidi', comingSoon: 'Bado halijajengwa kwenye onyesho hili — kinakuja baadaye.' },
+};
+for (const l of ['en', 'sw']) Object.assign(TX[l], NAVTX[l]);
+// Same role-based set as navTabs() above, minus 'shop' (which becomes the dedicated Home tab): preserves every
+// item, every role restriction and every individual badge exactly as today, just reached one level deeper.
+const moreItems = () => (isSeller() ? [...TABS.slice(1, 4), ['orders', '📋']] : RD.isRider() ? [...TABS.slice(1, 3), ['rides', '🛵']] : TABS.slice(1));
+const moreBadge = () => cnt() + pendN() + rideN(); // aggregate, from the same existing counts used today
+V.more = () => `<h2>${esc(t('more'))}</h2><div class="card">${moreItems().map(([k, i]) => `<button class="tr" data-a="tab" data-v="${k}" style="width:100%;text-align:left;border:0;background:none;cursor:pointer"><span aria-hidden="true">${i}</span> ${esc(t(k))}${k == 'cart' && cnt() ? ` <b aria-label="${cnt()}">${cnt()}</b>` : k == 'orders' && pendN() ? ` <b aria-label="${pendN()}">${pendN()}</b>` : k == 'rides' && rideN() ? ` <b aria-label="${rideN()}">${rideN()}</b>` : ''}</button>`).join('')}</div>`;
+A.soon = () => toast(t('comingSoon'));
+const _chrome0 = chrome;
+chrome = function () {
+  _chrome0();
+  const mb = $('#mmore');
+  if (mb) { mb.hidden = !NAV5; if (NAV5) { mb.textContent = t('more') + (moreBadge() ? ' · ' + moreBadge() : ''); } }
+  if (!NAV5) return; // flag off: stop here, #nav is exactly what the untouched chrome() just rendered above
+  $('#nav').innerHTML = TABS5.map(([k, i]) => `<button data-a="${k == 'browse' || k == 'stores' || k == 'verified' ? 'soon' : 'tab'}" data-v="${k}" ${k == S.tab ? 'aria-current="page"' : ''}><span aria-hidden="true">${i}</span>${t(k == 'shop' ? 'home' : k == 'account' ? 'acct' : k)}</button>`).join('');
+};
 
 // Android app: Google sign-in comes back to /app-return (the only link the app opens). Finish the sign-in, then
 // continue to the real page (e.g. /admin), keeping any sign-in error message for readRedirectError.
