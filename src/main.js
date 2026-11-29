@@ -608,13 +608,23 @@ A.soon = () => toast(t('comingSoon'));
 // also newest, nothing ever excluded" because all() already arrives newest-first and Array#filter is stable.
 const browseSort = (list, myCounty) => (myCounty ? [...list.filter((p) => p.y == myCounty), ...list.filter((p) => p.y != myCounty)] : list);
 V.browse = () => `<div class="grid">${(() => { const l = browseSort(all(), S.profile && S.profile.county); return !S.loaded ? `<p class="mut">…</p>` : l.length ? l.map(cardHtml).join('') : `<p class="mut">${t('none')}</p>`; })()}</div>`;
+// Phase 3 (nav-prototype-alignment branch): Stores directory. Groups the same already-loaded, already-hidden-
+// filtered all() list by seller owner id (a UUID — grouping by this, never by display name, so two sellers who
+// happen to share a name are never merged), keeping each seller's most-recent listing as the row's representative
+// (all() already arrives newest-first, so "first seen per owner" is that seller's newest listing). No new query,
+// no new state, no new action: the seller name reuses the exact data-a="sinfo" wiring cardHtml() already uses for
+// seller names, and the "see all their listings" button reuses the exact existing data-a="sshop" action and its
+// existing sSee translation string, so both buttons behave identically to tapping the same elements from a product
+// card today.
+const storeList = () => { const seen = new Set(); const out = []; for (const p of all()) { if (!seen.has(p.owner)) { seen.add(p.owner); out.push(p); } } return out; };
+V.stores = () => `<div class="card">${(() => { const l = storeList(); return !S.loaded ? `<p class="mut">…</p>` : l.length ? l.map((p) => { const n = all().filter((x) => x.owner == p.owner).length; return `<div class="tr"><div><div class="pn"><button class="lk sl" data-a="sinfo" data-id="${p.id}">${esc(p.s)}</button>${VF.badge(p.owner)}</div><div class="mut">📍 ${esc(p.y)} · ${n} ${t(n == 1 ? 'sListing' : 'sListings')}</div></div><button class="btn out" data-a="sshop" data-id="${p.id}">${t('sSee')}</button></div>`; }).join('') : `<p class="mut">${t('none')}</p>`; })()}</div>`;
 const _chrome0 = chrome;
 chrome = function () {
   _chrome0();
   const mb = $('#mmore');
   if (mb) { mb.hidden = !NAV5; if (NAV5) { mb.textContent = t('more') + (moreBadge() ? ' · ' + moreBadge() : ''); } }
   if (!NAV5) return; // flag off: stop here, #nav is exactly what the untouched chrome() just rendered above
-  $('#nav').innerHTML = TABS5.map(([k, i]) => `<button data-a="${k == 'stores' || k == 'verified' ? 'soon' : 'tab'}" data-v="${k}" ${k == S.tab ? 'aria-current="page"' : ''}><span aria-hidden="true">${i}</span>${t(k == 'shop' ? 'home' : k == 'account' ? 'acct' : k)}</button>`).join('');
+  $('#nav').innerHTML = TABS5.map(([k, i]) => `<button data-a="${k == 'verified' ? 'soon' : 'tab'}" data-v="${k}" ${k == S.tab ? 'aria-current="page"' : ''}><span aria-hidden="true">${i}</span>${t(k == 'shop' ? 'home' : k == 'account' ? 'acct' : k)}</button>`).join('');
 };
 
 // Android app: Google sign-in comes back to /app-return (the only link the app opens). Finish the sign-in, then
