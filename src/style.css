@@ -267,3 +267,21 @@ textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:1
 .sprod .ic svg{width:40px;height:40px}
 .ic img{width:100%;height:100%;object-fit:cover;display:block}
 .sprod .ic img{height:84px;border-radius:8px}
+
+/* Phase A home redesign (nav-prototype-alignment branch): Shop-tab hero (farm background + search) and the
+   category strip underneath it. Same real search/county-filter inputs and the same CATS chips as before --
+   only the surrounding layout/visuals changed. hero-bg now holds a real photo (HERO_BG); the ::after gradient
+   darkens it so the white heading/inputs stay legible over whatever part of the photo sits behind them. */
+.hero{position:relative;overflow:hidden;border-radius:18px;margin:2px 0 14px;color:#fff;background:#0A3220}
+.hero::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(10,50,32,.78) 0%,rgba(10,50,32,.55) 45%,rgba(10,50,32,.72) 100%)}
+.hero-bg{position:absolute;inset:0;line-height:0}
+.hero-bg img{width:100%;height:100%;object-fit:cover;display:block}
+.hero-in{position:relative;padding:22px 18px 18px;z-index:1}
+.hero-h{margin:0 0 14px;font:800 20px/1.25 "Bricolage Grotesque",system-ui,sans-serif;max-width:300px;text-shadow:0 2px 6px rgba(0,0,0,.25)}
+.hero-search{display:flex;flex-direction:column;gap:0}
+.hero-search input,.hero-search select{margin-bottom:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.95);color:#17241b}
+.hero-search input::placeholder{color:#55655a}
+.hero-search input:last-child,.hero-search select:last-child{margin-bottom:0}
+.cat-strip{margin-top:0}
+@media(max-width:560px){.hero-in{padding:18px 14px 14px}.hero-h{font-size:18px;max-width:230px}}
