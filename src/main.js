@@ -617,7 +617,85 @@ V.browse = () => `<div class="grid">${(() => { const l = browseSort(all(), S.pro
 // existing sSee translation string, so both buttons behave identically to tapping the same elements from a product
 // card today.
 const storeList = () => { const seen = new Set(); const out = []; for (const p of all()) { if (!seen.has(p.owner)) { seen.add(p.owner); out.push(p); } } return out; };
-V.stores = () => `<div class="card">${(() => { const l = storeList(); return !S.loaded ? `<p class="mut">…</p>` : l.length ? l.map((p) => { const n = all().filter((x) => x.owner == p.owner).length; return `<div class="tr"><div><div class="pn"><button class="lk sl" data-a="sinfo" data-id="${p.id}">${esc(p.s)}</button>${VF.badge(p.owner)}</div><div class="mut">📍 ${esc(p.y)} · ${n} ${t(n == 1 ? 'sListing' : 'sListings')}</div></div><button class="btn out" data-a="sshop" data-id="${p.id}">${t('sSee')}</button></div>`; }).join('') : `<p class="mut">${t('none')}</p>`; })()}</div>`;
+// Phase 3 visual redesign (preview/demo only, nav-prototype-alignment branch). Everything below adds a "Featured
+// Stores" preview section and restyles the Stores screen to match the supplied reference design; it does NOT
+// change storeList() above or the real "All Stores" section's data source, sinfo/sshop wiring, or empty-state
+// behavior in any way — those stay byte-identical to the already-shipped Phase 3 logic.
+//
+// SAMPLE_STORES holds four businesses and phone numbers supplied as SAMPLE/PREVIEW content only, exactly as given,
+// for cross-reference. These are never read from or written to Supabase, never merged into storeList()'s real
+// output, and are visibly labelled "Preview" everywhere they render so they can never be mistaken for a real
+// seller. Ratings/follower counts are fictional placeholder numbers for this preview only.
+//
+// Imagery note: true photographs can't safely be embedded here — this build has no path to license or fetch real
+// stock photography into committed code, and hotlinking arbitrary web images would risk both copyright issues and
+// implying these are real seller uploads. ICONS below are original flat-vector illustrations (hand-coded SVG, not
+// photos, not any existing emoji/stock asset) matching each business's actual products, more detailed than a plain
+// emoji while staying clearly illustrative/preview rather than a real photograph.
+const ICONS = {
+  maizeGreen: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M26 6 C18 14 16 30 20 48 C22 54 28 58 32 58 C36 58 42 54 44 48 C48 30 46 14 38 6 Z" fill="#f4d35e"/><g fill="#d9b23d"><circle cx="26" cy="18" r="2"/><circle cx="34" cy="18" r="2"/><circle cx="22" cy="26" r="2"/><circle cx="30" cy="26" r="2"/><circle cx="38" cy="26" r="2"/><circle cx="24" cy="34" r="2"/><circle cx="32" cy="34" r="2"/><circle cx="40" cy="34" r="2"/><circle cx="26" cy="42" r="2"/><circle cx="34" cy="42" r="2"/></g><path d="M20 10 C14 16 12 24 14 30 C16 24 18 16 24 10 Z" fill="#4caf50"/><path d="M44 10 C50 16 52 24 50 30 C48 24 46 16 40 10 Z" fill="#4caf50"/></svg>`,
+  maizeDry: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M26 6 C18 14 16 30 20 48 C22 54 28 58 32 58 C36 58 42 54 44 48 C48 30 46 14 38 6 Z" fill="#c9a24a"/><g fill="#a9833a"><circle cx="26" cy="18" r="2"/><circle cx="34" cy="18" r="2"/><circle cx="22" cy="26" r="2"/><circle cx="30" cy="26" r="2"/><circle cx="38" cy="26" r="2"/><circle cx="24" cy="34" r="2"/><circle cx="32" cy="34" r="2"/><circle cx="40" cy="34" r="2"/><circle cx="26" cy="42" r="2"/><circle cx="34" cy="42" r="2"/></g><path d="M20 10 C14 16 12 24 14 30 C16 24 18 16 24 10 Z" fill="#8a6a30"/><path d="M44 10 C50 16 52 24 50 30 C48 24 46 16 40 10 Z" fill="#8a6a30"/></svg>`,
+  fishOmena: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><g fill="#9fb8c9"><ellipse cx="20" cy="22" rx="12" ry="5" transform="rotate(-15 20 22)"/><ellipse cx="40" cy="20" rx="12" ry="5" transform="rotate(10 40 20)"/><ellipse cx="18" cy="38" rx="12" ry="5" transform="rotate(8 18 38)"/><ellipse cx="42" cy="40" rx="12" ry="5" transform="rotate(-12 42 40)"/><ellipse cx="30" cy="50" rx="12" ry="5" transform="rotate(4 30 50)"/></g></svg>`,
+  fishPerch: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M6 32 C16 16 34 12 48 18 C56 21 60 27 60 32 C60 37 56 43 48 46 C34 52 16 48 6 32 Z" fill="#6b8ca3"/><path d="M48 18 L60 6 L54 26 Z" fill="#4e7188"/><path d="M48 46 L60 58 L54 38 Z" fill="#4e7188"/><circle cx="18" cy="29" r="3.2" fill="#1a2630"/></svg>`,
+  flourBag: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M16 20 Q32 10 48 20 L46 54 Q32 60 18 54 Z" fill="#f2e8d5"/><rect x="26" y="8" width="12" height="10" rx="3" fill="#d9c8a0"/></svg>`,
+  riceBowl: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M10 34 Q32 50 54 34 L50 46 Q32 56 14 46 Z" fill="#c9752e"/><ellipse cx="32" cy="32" rx="22" ry="10" fill="#fdfdf5"/><g fill="#e9e9d8"><ellipse cx="22" cy="30" rx="3" ry="1.4"/><ellipse cx="32" cy="27" rx="3" ry="1.4"/><ellipse cx="42" cy="30" rx="3" ry="1.4"/><ellipse cx="27" cy="34" rx="3" ry="1.4"/><ellipse cx="37" cy="34" rx="3" ry="1.4"/></g></svg>`,
+  beansBowl: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M10 34 Q32 50 54 34 L50 46 Q32 56 14 46 Z" fill="#8a5a2e"/><ellipse cx="32" cy="32" rx="22" ry="10" fill="#c76b4a"/><g fill="#8a3a2a"><ellipse cx="22" cy="30" rx="4" ry="2.6"/><ellipse cx="32" cy="27" rx="4" ry="2.6"/><ellipse cx="42" cy="30" rx="4" ry="2.6"/><ellipse cx="27" cy="35" rx="4" ry="2.6"/><ellipse cx="37" cy="35" rx="4" ry="2.6"/></g></svg>`,
+  basket: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M12 30 L52 30 L46 54 Q32 60 18 54 Z" fill="#b5803e"/><path d="M12 30 L52 30 L50 36 L14 36 Z" fill="#9a6a2e"/><rect x="24" y="14" width="8" height="18" rx="2" fill="#4caf50"/><circle cx="36" cy="22" r="6" fill="#e5533d"/><circle cx="20" cy="24" r="5" fill="#f4d35e"/></svg>`,
+};
+// Real photos the user supplied directly for specific sample products (Hass/Fuerte/seedling avocados for Muchina
+// Farm, dry maize grain for Kariuki Farm, tilapia for Davis Kiosk). Served from public/sample/ (Vite serves
+// public/ at the site root), resized/compressed on the way in. Everything without a real photo still falls back
+// to an original SVG illustration via ICONS above (Omena, Nile perch, flour/rice/beans) -- mediaFor() below picks
+// whichever applies. These are still labelled "Preview" everywhere they render, same as the illustrated ones.
+const PHOTOS = {
+  avocadoHass: '/sample/avocado-hass-real.jpg',
+  avocadoFuerte: '/sample/avocado-fuerte-real.jpg',
+  avocadoSeedlings: '/sample/avocado-seedlings-real.jpg',
+  maizeGrain: '/sample/maize-grain-real.jpg',
+  fishTilapia: '/sample/fish-tilapia-real.jpg',
+};
+const mediaFor = (key) => (PHOTOS[key] ? `<img src="${PHOTOS[key]}" alt="" loading="lazy">` : ICONS[key] || '');
+// Products matched to what each business actually sells, as given: Wa Penina Shop (groceries), Kariuki Farm
+// (maize), Muchina Farm (Hass avocados, Fuerte avocados and avocado seedlings -- all three as the user supplied
+// photos for), Davis Kiosk (fish). Davis Kiosk's kind moved from 'agrodeals' to 'local' to match its actual trade
+// (fishmonger, not a farm-input dealer); flagged in the report.
+const SAMPLE_STORES = [
+  { id: 'samp1', name: 'Muchina Farm', phone: '0727713903', kind: 'farmers', icon: 'avocadoHass', rating: 4.6, followers: 86,
+    products: [{ n: 'Hass avocados', ic: 'avocadoHass', p: 15, u: 'piece' }, { n: 'Fuerte avocados', ic: 'avocadoFuerte', p: 12, u: 'piece' }, { n: 'Avocado seedlings', ic: 'avocadoSeedlings', p: 200, u: 'seedling' }] },
+  { id: 'samp2', name: 'Kariuki Farm', phone: '0720733234', kind: 'farmers', icon: 'maizeGreen', rating: 4.8, followers: 102,
+    products: [{ n: 'Green maize', ic: 'maizeGreen', p: 15, u: 'piece' }, { n: 'Dry maize grain', ic: 'maizeGrain', p: 55, u: 'kg' }, { n: 'Dried maize cobs', ic: 'maizeDry', p: 10, u: 'piece' }] },
+  { id: 'samp3', name: 'Davis Kiosk', phone: '0784552793', kind: 'local', icon: 'fishTilapia', rating: 4.5, followers: 54,
+    products: [{ n: 'Tilapia', ic: 'fishTilapia', p: 250, u: 'piece' }, { n: 'Omena (dagaa)', ic: 'fishOmena', p: 300, u: 'kg' }, { n: 'Nile perch', ic: 'fishPerch', p: 450, u: 'kg' }] },
+  { id: 'samp4', name: 'Wa Penina Shop', phone: '0716291829', kind: 'local', icon: 'basket', rating: 4.7, followers: 41,
+    products: [{ n: 'Maize flour', ic: 'flourBag', p: 150, u: 'bag' }, { n: 'Rice', ic: 'riceBowl', p: 180, u: 'bag' }, { n: 'Beans', ic: 'beansBowl', p: 160, u: 'kg' }] },
+];
+const STORE_KINDS = [['all', 'All Stores'], ['farmers', 'Farmers'], ['agrodeals', 'AgroDeals'], ['local', 'Local']];
+// Visual-only interaction state: in-memory Sets, nothing persisted beyond this browser tab's session, no Supabase
+// read or write of any kind. Lazily created on first use so the large shared S object above is never touched.
+const sampleFollows = () => (S.sampleFollows || (S.sampleFollows = new Set()));
+const sampleFavs = () => (S.sampleFavs || (S.sampleFavs = new Set()));
+A.sfilt = (d) => { S.storeFilt = d.v; render(); };
+// dlgOpen() only snapshots HTML into #dc once -- it is not reactive to render() like the main #view is. So a
+// toggle made while the sample store-profile dialog is open must re-render that dialog's own content directly,
+// not just call render() (which only refreshes the Stores screen behind it). S.sprofileOpen tracks which sample
+// store's dialog is currently showing, so the toggle handlers know whether to refresh it.
+const sprofileHtml = (st) => {
+  const following = sampleFollows().has(st.id);
+  return `<div class="store-hero"><div class="ic">${mediaFor(st.icon)}</div><div class="pn">${esc(st.name)} <span class="badge-preview">Preview</span></div><div class="mut">Sample store — not a real seller</div><div class="stat3"><div><b>${st.followers + (following ? 1 : 0)}</b><span>Followers</span></div><div><b>${st.products.length}</b><span>Products</span></div><div><b>${st.rating}</b><span>Rating</span></div></div><div class="row"><button class="btn${following ? ' out' : ''}" data-a="sfollow" data-id="${st.id}">${following ? 'Following' : 'Follow'}</button><button class="btn out" data-a="soon">Chat</button></div></div><h3>Just In</h3><div class="sprod">${st.products.map((p, i) => { const fid = st.id + '-' + i; const fav = sampleFavs().has(fid); return `<div class="card"><button class="heart" data-a="sfav" data-id="${fid}" aria-label="Favourite">${fav ? '❤️' : '🤍'}</button><div class="ic">${mediaFor(p.ic)}</div><div class="pn">${esc(p.n)}</div><div class="price">${KES(p.p)} <span class="mut">/ ${esc(p.u)}</span></div></div>`; }).join('')}</div>`;
+};
+A.sfollow = (d) => { const s = sampleFollows(); s.has(d.id) ? s.delete(d.id) : s.add(d.id); if (S.sprofileOpen == d.id) { const st = SAMPLE_STORES.find((x) => x.id == d.id); if (st) dlgOpen(sprofileHtml(st)); } render(); };
+A.sfav = (d) => { const s = sampleFavs(); s.has(d.id) ? s.delete(d.id) : s.add(d.id); if (S.sprofileOpen) { const st = SAMPLE_STORES.find((x) => x.id == S.sprofileOpen); if (st) dlgOpen(sprofileHtml(st)); } render(); };
+A.sprofile = (d) => {
+  const st = SAMPLE_STORES.find((x) => x.id == d.id); if (!st) return;
+  S.sprofileOpen = st.id;
+  dlgOpen(sprofileHtml(st));
+};
+V.stores = () => {
+  const filt = S.storeFilt || 'all';
+  const feat = SAMPLE_STORES.filter((s) => filt == 'all' || s.kind == filt);
+  const real = storeList();
+  return `<h2>${esc(t('stores'))}</h2><div class="chips" role="group">${STORE_KINDS.map(([k, lbl]) => `<button class="chip" aria-pressed="${filt == k}" data-a="sfilt" data-v="${k}">${esc(lbl)}</button>`).join('')}</div><h3>Featured Stores <span class="badge-preview">Preview</span></h3><div class="store-feat">${feat.length ? feat.map((s) => `<button class="sf" data-a="sprofile" data-id="${s.id}"><div class="ic">${mediaFor(s.icon)}</div><div class="nm">${esc(s.name)}</div><div class="rt">⭐ ${s.rating}</div></button>`).join('') : `<p class="mut">No stores in this category.</p>`}</div><h3 style="margin-top:16px">All Stores</h3><div class="card">${!S.loaded ? `<p class="mut">…</p>` : real.length ? real.map((p) => { const n = all().filter((x) => x.owner == p.owner).length; return `<div class="tr"><div><div class="pn"><button class="lk sl" data-a="sinfo" data-id="${p.id}">${esc(p.s)}</button>${VF.badge(p.owner)}</div><div class="mut">📍 ${esc(p.y)} · ${n} ${t(n == 1 ? 'sListing' : 'sListings')}</div></div><button class="btn out" data-a="sshop" data-id="${p.id}">${t('sSee')}</button></div>`; }).join('') : `<p class="mut">${t('none')}</p>`}</div>`;
+};
 const _chrome0 = chrome;
 chrome = function () {
   _chrome0();
