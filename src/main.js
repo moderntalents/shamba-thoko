@@ -734,11 +734,15 @@ A.sprofile = (d) => {
   S.sprofileOpen = st.id;
   dlgOpen(sprofileHtml(st));
 };
+// Featured Stores (Preview) strip and its filter chips removed from the public Stores experience -- the chips
+// only ever filtered SAMPLE_STORES (feat), never the real directory below (real/storeList() has no kind field
+// and was always rendered unfiltered), so removing the strip without the chips would have left non-functional
+// filter buttons. SAMPLE_STORES, sprofileHtml(), A.sprofile/A.sfollow/A.sfav/A.sfilt, sampleFollows()/sampleFavs()
+// and STORE_KINDS are left defined below, just unreferenced from the UI now -- nothing else in the app calls them.
+// "All Stores" (the real seller directory) markup below is unchanged, character-for-character, from before.
 V.stores = () => {
-  const filt = S.storeFilt || 'all';
-  const feat = SAMPLE_STORES.filter((s) => filt == 'all' || s.kind == filt);
   const real = storeList();
-  return `<h2>${esc(t('stores'))}</h2><div class="chips" role="group">${STORE_KINDS.map(([k, lbl]) => `<button class="chip" aria-pressed="${filt == k}" data-a="sfilt" data-v="${k}">${esc(lbl)}</button>`).join('')}</div><h3>Featured Stores <span class="badge-preview">Preview</span></h3><div class="store-feat">${feat.length ? feat.map((s) => `<button class="sf" data-a="sprofile" data-id="${s.id}"><div class="ic">${mediaFor(s.icon)}</div><div class="nm">${esc(s.name)}</div><div class="rt">⭐ ${s.rating}</div></button>`).join('') : `<p class="mut">No stores in this category.</p>`}</div><h3 style="margin-top:16px">All Stores</h3><div class="card">${!S.loaded ? `<p class="mut">…</p>` : real.length ? real.map((p) => { const n = all().filter((x) => x.owner == p.owner).length; return `<div class="tr"><div><div class="pn"><button class="lk sl" data-a="sinfo" data-id="${p.id}">${esc(p.s)}</button>${VF.badge(p.owner)}</div><div class="mut">📍 ${esc(p.y)} · ${n} ${t(n == 1 ? 'sListing' : 'sListings')}</div></div><button class="btn out" data-a="sshop" data-id="${p.id}">${t('sSee')}</button></div>`; }).join('') : `<p class="mut">${t('none')}</p>`}</div>`;
+  return `<h2>${esc(t('stores'))}</h2><h3>All Stores</h3><div class="card">${!S.loaded ? `<p class="mut">…</p>` : real.length ? real.map((p) => { const n = all().filter((x) => x.owner == p.owner).length; return `<div class="tr"><div><div class="pn"><button class="lk sl" data-a="sinfo" data-id="${p.id}">${esc(p.s)}</button>${VF.badge(p.owner)}</div><div class="mut">📍 ${esc(p.y)} · ${n} ${t(n == 1 ? 'sListing' : 'sListings')}</div></div><button class="btn out" data-a="sshop" data-id="${p.id}">${t('sSee')}</button></div>`; }).join('') : `<p class="mut">${t('none')}</p>`}</div>`;
 };
 const _chrome0 = chrome;
 chrome = function () {

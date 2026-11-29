@@ -3,7 +3,9 @@ export const COUNTIES = ['All', 'Baringo', 'Bomet', 'Bungoma', 'Busia', 'Elgeyo-
 export const TABS = [['shop', '🛒'], ['prices', '📈'], ['doctor', '🩺'], ['sell', '➕'], ['cart', '🧺']];
 // Phase 0 preview scaffold (nav-prototype-alignment branch, flag-gated in main.js): the prototype's fixed
 // 5-tab bar. TABS above is untouched and is still what every existing screen and role uses when the flag is off.
-export const TABS5 = [['shop', '🏠'], ['browse', '🧭'], ['stores', '🏪'], ['verified', '✔️'], ['account', '👤']];
+// Verified tab removed (placeholder-only, wired to a "coming soon" toast) until it has a working feature. The
+// real per-seller verification screen (S.tab == 'verify', singular) in src/verify.js is unrelated and untouched.
+export const TABS5 = [['shop', '🏠'], ['browse', '🧭'], ['stores', '🏪'], ['account', '👤']];
 export const EMO = { produce: '🧺', seedling: '🌱', input: '📦' };
 
 // Guide prices (shown with a note that they are not today's official prices).
