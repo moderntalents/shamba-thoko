@@ -453,8 +453,13 @@ const A = {
     const it = (o.items || [])[0]; const r = it ? await sb.rpc('seller_contact', { p_listing: it.id }) : { data: null };
     dlgOpen(`<h2>${t('ctH')}</h2><div class="pn">${esc(o.sn)}</div>${r.data ? callB(r.data.phone) : `<p class="mut">${t('o_nocontact')}</p>`}${VF.waBtn(o.sl)}<div class="note">${t('ctTip')}</div>`);
   }),
-  sinfo: (d) => { const p = findL(d.id); if (!p) return; const n = all().filter((x) => x.owner == p.owner).length; dlgOpen(`<h2>${esc(p.s)}${VF.badge(p.owner)}</h2><div class="mut">📍 ${esc(p.y)} · ${n} ${t(n == 1 ? 'sListing' : 'sListings')}</div>${VF.badge(p.owner) ? `<p class="mut">${t('vBadge')}</p>` : ''}<button class="btn" data-a="contact" data-id="${p.id}">📞 ${t('contact')}</button>${VF.waBtn(p.owner, p.n, '')}<button class="btn out" data-a="sshop" data-id="${p.id}">${t('sSee')}</button>`); },
+  sinfo: (d) => { const p = findL(d.id); if (!p) return; const n = all().filter((x) => x.owner == p.owner).length; dlgOpen(`<h2>${esc(p.s)}${VF.badge(p.owner)}</h2><div class="mut">📍 ${esc(p.y)} · ${n} ${t(n == 1 ? 'sListing' : 'sListings')}</div>${VF.badge(p.owner) ? `<p class="mut">${t('vBadge')}</p>` : ''}<button class="btn" data-a="contact" data-id="${p.id}">📞 ${t('contact')}</button>${VF.waBtn(p.owner, p.n, '')}<button class="btn out" data-a="sshop" data-id="${p.id}">${t('sSee')}</button><button class="btn out" data-a="rprofile" data-id="${p.id}">${t('sProfile')}</button>`); },
   sshop: (d) => { const p = findL(d.id); if (!p) return; $('#dlg').close(); S.q = p.s; S.cat = 'all'; S.cty = 'All'; S.tab = 'shop'; render(); scrollTo(0, 0); },
+  // Phase C: opens the real seller's Store profile (realStoreHtml(), defined further down with SAMPLE_STORES).
+  // Purely additive -- sshop above is untouched/unchanged from before Phase C. This is a new, separate button
+  // (data-a="rprofile") placed alongside the existing "sSee" button in the sinfo dialog and the "All Stores"
+  // list in V.stores(), same d.id (a listing id, used only to look up its owner).
+  rprofile: (d) => { const p = findL(d.id); if (!p) return; dlgOpen(realStoreHtml(p.owner)); },
   acct: () => { S.tab = 'account'; if (!me()) S.am = 'login'; render(); scrollTo(0, 0); },
   goauth: (d) => { S.am = d.v; if (d.n) S.after = d.n; if (d.r) S.af.role = d.r; S.tab = 'account'; render(); scrollTo(0, 0); },
   role: (d) => { S.af.role = d.v; render(); },
@@ -680,6 +685,21 @@ const SAMPLE_STORES = [
     products: [{ n: 'Tomatoes', ic: 'tomato', p: 80, u: 'kg' }, { n: 'Carrots', ic: 'carrot', p: 70, u: 'kg' }] },
 ];
 const STORE_KINDS = [['all', 'All Stores'], ['farmers', 'Farmers'], ['agrodeals', 'AgroDeals'], ['local', 'Local']];
+// Phase C: real seller Store profile (the counterpart to sprofileHtml() below, which is sample/preview-only).
+// Built entirely from data already loaded for the Shop/Stores tabs (S.listings, VF's already-loaded verified-seller
+// set) -- no new Supabase query, RPC, schema or RLS change. Deliberately does NOT show followers, a star rating,
+// "Chat", or favourites: those fields don't exist for real sellers, unlike the four sample stores' own in-memory
+// counters, so this view never invents them. S.listings is already ordered newest-first (loadListings() queries
+// `order('created_at', ascending:false)` and toListing() preserves that order), so filtering by owner keeps that
+// same recency order with no extra sort and no need for a created_at field on the mapped listing objects.
+const realStoreHtml = (ownerId) => {
+  const mine = all().filter((p) => p.owner == ownerId);
+  if (!mine.length) return `<h2>${esc(t('stores'))}</h2><p class="mut">${t('none')}</p>`;
+  const rep = mine[0]; // most recent listing: source for the real seller/business name and county shown above
+  const withPhoto = mine.find((p) => (p.ph || []).length); // first (most recent) listing that has a real photo
+  const headerImg = withPhoto ? (withPhoto.ph.find((x) => x.id == withPhoto.cv) || withPhoto.ph[0]) : null;
+  return `<div class="store-hero"><div class="ic">${headerImg ? `<img src="${esc(headerImg.u)}" alt="">` : `<div class="em" aria-hidden="true">${rep.e}</div>`}</div><div class="pn">${esc(rep.s)}${VF.badge(ownerId)}</div><div class="mut">📍 ${esc(rep.y)}</div><div class="stat3"><div><b>${mine.length}</b><span>${t(mine.length == 1 ? 'sListing' : 'sListings')}</span></div></div><div class="row"><button class="btn" data-a="contact" data-id="${rep.id}">📞 ${t('contact')}</button>${VF.waBtn(ownerId, rep.s, '')}</div></div><div class="sprod">${mine.map((p) => `<div class="card">${mediaOf(p)}<div class="pn">${esc(p.n)}</div><div class="price">${KES(p.p)} <span class="mut">/ ${esc(p.u)}</span></div></div>`).join('')}</div>`;
+};
 // Visual-only interaction state: in-memory Sets, nothing persisted beyond this browser tab's session, no Supabase
 // read or write of any kind. Lazily created on first use so the large shared S object above is never touched.
 const sampleFollows = () => (S.sampleFollows || (S.sampleFollows = new Set()));
