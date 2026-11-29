@@ -635,17 +635,14 @@ const storeList = () => { const seen = new Set(); const out = []; for (const p o
 const ICONS = {
   maizeGreen: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M26 6 C18 14 16 30 20 48 C22 54 28 58 32 58 C36 58 42 54 44 48 C48 30 46 14 38 6 Z" fill="#f4d35e"/><g fill="#d9b23d"><circle cx="26" cy="18" r="2"/><circle cx="34" cy="18" r="2"/><circle cx="22" cy="26" r="2"/><circle cx="30" cy="26" r="2"/><circle cx="38" cy="26" r="2"/><circle cx="24" cy="34" r="2"/><circle cx="32" cy="34" r="2"/><circle cx="40" cy="34" r="2"/><circle cx="26" cy="42" r="2"/><circle cx="34" cy="42" r="2"/></g><path d="M20 10 C14 16 12 24 14 30 C16 24 18 16 24 10 Z" fill="#4caf50"/><path d="M44 10 C50 16 52 24 50 30 C48 24 46 16 40 10 Z" fill="#4caf50"/></svg>`,
   maizeDry: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M26 6 C18 14 16 30 20 48 C22 54 28 58 32 58 C36 58 42 54 44 48 C48 30 46 14 38 6 Z" fill="#c9a24a"/><g fill="#a9833a"><circle cx="26" cy="18" r="2"/><circle cx="34" cy="18" r="2"/><circle cx="22" cy="26" r="2"/><circle cx="30" cy="26" r="2"/><circle cx="38" cy="26" r="2"/><circle cx="24" cy="34" r="2"/><circle cx="32" cy="34" r="2"/><circle cx="40" cy="34" r="2"/><circle cx="26" cy="42" r="2"/><circle cx="34" cy="42" r="2"/></g><path d="M20 10 C14 16 12 24 14 30 C16 24 18 16 24 10 Z" fill="#8a6a30"/><path d="M44 10 C50 16 52 24 50 30 C48 24 46 16 40 10 Z" fill="#8a6a30"/></svg>`,
-  fishOmena: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><g fill="#9fb8c9"><ellipse cx="20" cy="22" rx="12" ry="5" transform="rotate(-15 20 22)"/><ellipse cx="40" cy="20" rx="12" ry="5" transform="rotate(10 40 20)"/><ellipse cx="18" cy="38" rx="12" ry="5" transform="rotate(8 18 38)"/><ellipse cx="42" cy="40" rx="12" ry="5" transform="rotate(-12 42 40)"/><ellipse cx="30" cy="50" rx="12" ry="5" transform="rotate(4 30 50)"/></g></svg>`,
   fishPerch: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M6 32 C16 16 34 12 48 18 C56 21 60 27 60 32 C60 37 56 43 48 46 C34 52 16 48 6 32 Z" fill="#6b8ca3"/><path d="M48 18 L60 6 L54 26 Z" fill="#4e7188"/><path d="M48 46 L60 58 L54 38 Z" fill="#4e7188"/><circle cx="18" cy="29" r="3.2" fill="#1a2630"/></svg>`,
-  flourBag: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M16 20 Q32 10 48 20 L46 54 Q32 60 18 54 Z" fill="#f2e8d5"/><rect x="26" y="8" width="12" height="10" rx="3" fill="#d9c8a0"/></svg>`,
-  riceBowl: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M10 34 Q32 50 54 34 L50 46 Q32 56 14 46 Z" fill="#c9752e"/><ellipse cx="32" cy="32" rx="22" ry="10" fill="#fdfdf5"/><g fill="#e9e9d8"><ellipse cx="22" cy="30" rx="3" ry="1.4"/><ellipse cx="32" cy="27" rx="3" ry="1.4"/><ellipse cx="42" cy="30" rx="3" ry="1.4"/><ellipse cx="27" cy="34" rx="3" ry="1.4"/><ellipse cx="37" cy="34" rx="3" ry="1.4"/></g></svg>`,
-  beansBowl: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M10 34 Q32 50 54 34 L50 46 Q32 56 14 46 Z" fill="#8a5a2e"/><ellipse cx="32" cy="32" rx="22" ry="10" fill="#c76b4a"/><g fill="#8a3a2a"><ellipse cx="22" cy="30" rx="4" ry="2.6"/><ellipse cx="32" cy="27" rx="4" ry="2.6"/><ellipse cx="42" cy="30" rx="4" ry="2.6"/><ellipse cx="27" cy="35" rx="4" ry="2.6"/><ellipse cx="37" cy="35" rx="4" ry="2.6"/></g></svg>`,
-  basket: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M12 30 L52 30 L46 54 Q32 60 18 54 Z" fill="#b5803e"/><path d="M12 30 L52 30 L50 36 L14 36 Z" fill="#9a6a2e"/><rect x="24" y="14" width="8" height="18" rx="2" fill="#4caf50"/><circle cx="36" cy="22" r="6" fill="#e5533d"/><circle cx="20" cy="24" r="5" fill="#f4d35e"/></svg>`,
+  tomato: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="36" r="22" fill="#e0402f"/><ellipse cx="24" cy="28" rx="6" ry="4" fill="#ff7a63" opacity="0.55"/><path d="M22 18 Q32 10 42 18 Q36 15 32 19 Q28 15 22 18 Z" fill="#4caf50"/></svg>`,
+  carrot: `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M32 22 L41 56 Q32 62 23 56 Z" fill="#e8792a"/><g stroke="#c96a1e" stroke-width="1.6"><line x1="29" y1="31" x2="33" y2="31"/><line x1="28" y1="39" x2="34" y2="39"/><line x1="28" y1="47" x2="32" y2="47"/></g><path d="M32 22 L27 6 M32 22 L32 4 M32 22 L37 6" stroke="#4caf50" stroke-width="3.2" stroke-linecap="round"/></svg>`,
 };
 // Real photos the user supplied directly for specific sample products (Hass/Fuerte/seedling avocados for Muchina
 // Farm, dry maize grain for Kariuki Farm, tilapia for Davis Kiosk). Served from public/sample/ (Vite serves
 // public/ at the site root), resized/compressed on the way in. Everything without a real photo still falls back
-// to an original SVG illustration via ICONS above (Omena, Nile perch, flour/rice/beans) -- mediaFor() below picks
+// to an original SVG illustration via ICONS above (Omena, Nile perch, tomato, carrot) -- mediaFor() below picks
 // whichever applies. These are still labelled "Preview" everywhere they render, same as the illustrated ones.
 const PHOTOS = {
   avocadoHass: '/sample/avocado-hass-real.jpg',
@@ -661,19 +658,19 @@ const mediaFor = (key) => (PHOTOS[key] ? `<img src="${PHOTOS[key]}" alt="" loadi
 // crop rows, rolling hills, morning light, no people, no text, nothing that could be mistaken for a seller's
 // own upload or a real listing photo. Purely decorative; no product/seller data is drawn from or implied by it.
 const HERO_BG = '/sample/hero-farm-real.jpg';
-// Products matched to what each business actually sells, as given: Wa Penina Shop (groceries), Kariuki Farm
-// (maize), Muchina Farm (Hass avocados, Fuerte avocados and avocado seedlings -- all three as the user supplied
-// photos for), Davis Kiosk (fish). Davis Kiosk's kind moved from 'agrodeals' to 'local' to match its actual trade
-// (fishmonger, not a farm-input dealer); flagged in the report.
+// Products matched to what each business actually sells, as given: Wa Penina Shop (tomatoes, carrots -- corrected
+// from the earlier groceries placeholder), Kariuki Farm (maize), Muchina Farm (Hass avocados, Fuerte avocados and
+// avocado seedlings -- all three as the user supplied photos for), Davis Kiosk (fish). Davis Kiosk's kind moved
+// from 'agrodeals' to 'local' to match its actual trade (fishmonger, not a farm-input dealer); flagged in report.
 const SAMPLE_STORES = [
   { id: 'samp1', name: 'Muchina Farm', phone: '0727713903', kind: 'farmers', icon: 'avocadoHass', rating: 4.6, followers: 86,
     products: [{ n: 'Hass avocados', ic: 'avocadoHass', p: 15, u: 'piece' }, { n: 'Fuerte avocados', ic: 'avocadoFuerte', p: 12, u: 'piece' }, { n: 'Avocado seedlings', ic: 'avocadoSeedlings', p: 200, u: 'seedling' }] },
   { id: 'samp2', name: 'Kariuki Farm', phone: '0720733234', kind: 'farmers', icon: 'maizeGreen', rating: 4.8, followers: 102,
     products: [{ n: 'Green maize', ic: 'maizeGreen', p: 15, u: 'piece' }, { n: 'Dry maize grain', ic: 'maizeGrain', p: 55, u: 'kg' }, { n: 'Dried maize cobs', ic: 'maizeDry', p: 10, u: 'piece' }] },
   { id: 'samp3', name: 'Davis Kiosk', phone: '0784552793', kind: 'local', icon: 'fishTilapia', rating: 4.5, followers: 54,
-    products: [{ n: 'Tilapia', ic: 'fishTilapia', p: 250, u: 'piece' }, { n: 'Omena (dagaa)', ic: 'fishOmena', p: 300, u: 'kg' }, { n: 'Nile perch', ic: 'fishPerch', p: 450, u: 'kg' }] },
-  { id: 'samp4', name: 'Wa Penina Shop', phone: '0716291829', kind: 'local', icon: 'basket', rating: 4.7, followers: 41,
-    products: [{ n: 'Maize flour', ic: 'flourBag', p: 150, u: 'bag' }, { n: 'Rice', ic: 'riceBowl', p: 180, u: 'bag' }, { n: 'Beans', ic: 'beansBowl', p: 160, u: 'kg' }] },
+    products: [{ n: 'Tilapia', ic: 'fishTilapia', p: 250, u: 'piece' }, { n: 'Nile perch', ic: 'fishPerch', p: 450, u: 'kg' }] },
+  { id: 'samp4', name: 'Wa Penina Shop', phone: '0716291829', kind: 'local', icon: 'tomato', rating: 4.7, followers: 41,
+    products: [{ n: 'Tomatoes', ic: 'tomato', p: 80, u: 'kg' }, { n: 'Carrots', ic: 'carrot', p: 70, u: 'kg' }] },
 ];
 const STORE_KINDS = [['all', 'All Stores'], ['farmers', 'Farmers'], ['agrodeals', 'AgroDeals'], ['local', 'Local']];
 // Visual-only interaction state: in-memory Sets, nothing persisted beyond this browser tab's session, no Supabase
