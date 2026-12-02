@@ -322,54 +322,82 @@ textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:1
 .cat-strip{margin-top:0}
 @media(max-width:560px){.hero-in{padding:18px 14px 14px}.hero-h{font-size:18px;max-width:230px}}
 
-/* ------------------------------------------------------------------ Shop-page redesign (shop-redesign branch)
-   Everything below is scoped under .shop-redesign (the Home/Shop tab only, see V.shop in main.js). This is
-   deliberately additive: none of the shared base rules above (.card, .btn, .chip, .grid, .pn, .price, header,
-   nav, etc.) are edited, so Browse, Stores, Cart, Account and Admin keep their exact current appearance.
+/* ------------------------------------------------------------------ Browse-page redesign (originally shop-redesign
+   branch; retargeted 2026-12-02 when the search/chips/#prec/grid markup these rules style moved from Home to
+   Browse -- see V.browse in main.js). Scoped under .browse-redesign so nothing else is affected: Home now has its
+   own separate .home-redesign rules below, and Stores/Cart/Account/Admin keep their exact current appearance.
    Visual direction: bolder rounded cards, a stronger green/gold accent, pill-shaped buttons -- matching the
    brighter green-and-yellow reference design, while every data-a/data-m binding, id and piece of real content
-   stays exactly as already rendered by V.shop/cardHtml. */
+   stays exactly as already rendered by V.browse/cardHtml. */
 .guest-cta{display:flex;gap:10px;margin:0 0 14px}
 .guest-cta .btn{margin-top:0}
 .btn.ghost{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.55)}
-.shop-redesign .hero{border-radius:22px;box-shadow:0 14px 34px -16px rgba(10,50,32,.55)}
-.shop-redesign .hero-h{font-size:22px;letter-spacing:-.01em}
-.shop-redesign .hero-search input,.shop-redesign .hero-search select{border-radius:999px;padding:0 16px;box-shadow:0 2px 8px -3px rgba(0,0,0,.25)}
-.shop-redesign .chips.cat-strip{gap:8px;padding-bottom:6px}
-.shop-redesign .chip{border-radius:999px;font-weight:700;border-width:1.5px;box-shadow:0 1px 4px -1px rgba(0,0,0,.08)}
-.shop-redesign .chip[aria-pressed=true]{box-shadow:0 4px 12px -4px rgba(15,81,50,.6)}
-.shop-redesign #prec h3{font:800 16px "Bricolage Grotesque",system-ui,sans-serif;position:relative;padding-left:14px;margin:14px 0 10px}
-.shop-redesign #prec h3::before{content:"";position:absolute;left:0;top:3px;width:6px;height:16px;border-radius:3px;background:var(--sun)}
-.shop-redesign .grid{gap:14px}
-.shop-redesign .grid .card{border-radius:18px;border-color:transparent;box-shadow:0 10px 26px -16px rgba(10,30,20,.3);padding:12px 12px 14px;gap:4px;transition:transform .15s,box-shadow .15s}
-.shop-redesign .grid .card.feat{border:2px solid var(--sun)}
-.shop-redesign .grid .card .pn{font-size:15px}
-.shop-redesign .grid .card .price{font-size:17px}
-.shop-redesign .grid .card .btn{border-radius:999px;font-weight:800;margin-top:8px}
-.shop-redesign .grid .card .btn.out{border-width:1.5px}
-.shop-redesign .grid .card .cvb,.shop-redesign .grid .card img{border-radius:12px}
-@media(hover:hover){.shop-redesign .grid .card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -16px rgba(10,30,20,.4)}}
+.browse-redesign .browse-search input,.browse-redesign .browse-search select{border-radius:999px;padding:0 16px;box-shadow:0 2px 8px -3px rgba(0,0,0,.25)}
+.browse-redesign .chips.cat-strip{gap:8px;padding-bottom:6px}
+.browse-redesign .chip{border-radius:999px;font-weight:700;border-width:1.5px;box-shadow:0 1px 4px -1px rgba(0,0,0,.08)}
+.browse-redesign .chip[aria-pressed=true]{box-shadow:0 4px 12px -4px rgba(15,81,50,.6)}
+.browse-redesign #prec h3{font:800 16px "Bricolage Grotesque",system-ui,sans-serif;position:relative;padding-left:14px;margin:14px 0 10px}
+.browse-redesign #prec h3::before{content:"";position:absolute;left:0;top:3px;width:6px;height:16px;border-radius:3px;background:var(--sun)}
+.browse-redesign .grid{gap:14px}
+.browse-redesign .grid .card{border-radius:18px;border-color:transparent;box-shadow:0 10px 26px -16px rgba(10,30,20,.3);padding:12px 12px 14px;gap:4px;transition:transform .15s,box-shadow .15s}
+.browse-redesign .grid .card.feat{border:2px solid var(--sun)}
+.browse-redesign .grid .card .pn{font-size:15px}
+.browse-redesign .grid .card .price{font-size:17px}
+.browse-redesign .grid .card .btn{border-radius:999px;font-weight:800;margin-top:8px}
+.browse-redesign .grid .card .btn.out{border-width:1.5px}
+.browse-redesign .grid .card .cvb,.browse-redesign .grid .card img{border-radius:12px}
+@media(hover:hover){.browse-redesign .grid .card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -16px rgba(10,30,20,.4)}}
 
 /* ------------------------------------------------------------------ Full redesign (full-redesign branch)
-   Extends the exact same card/grid treatment above to Browse and Stores (both already real, already
-   Supabase-backed screens -- V.browse/V.stores markup below is only wrapped in these classes, nothing about
-   their data or bindings changes) so the whole approved 5-tab app reads as one consistent design instead of
-   the polish stopping at Home. Additive only, same discipline as the block above. */
-.browse-redesign .grid{gap:14px}
-.browse-redesign .grid .card{border-radius:18px;border-color:transparent;box-shadow:0 10px 26px -16px rgba(10,30,20,.3);padding:12px 12px 14px;gap:4px}
-.browse-redesign .grid .card .btn{border-radius:999px;font-weight:800;margin-top:8px}
-.browse-redesign .grid .card .cvb,.browse-redesign .grid .card img{border-radius:12px}
+   Extends the same card treatment to Stores (already a real, already Supabase-backed screen -- V.stores markup
+   below is only wrapped in this class, nothing about its data or bindings changes) so the whole approved 5-tab
+   app reads as one consistent design. Additive only, same discipline as the block above. */
 .stores-redesign .card{border-radius:18px;border-color:transparent;box-shadow:0 10px 26px -16px rgba(10,30,20,.3)}
 .stores-redesign .tr{border-bottom:1px solid var(--bd)}
 .stores-redesign .btn.out{border-radius:999px;border-width:1.5px}
 .stores-redesign .sprod .card{border-radius:16px;border-color:transparent;box-shadow:0 8px 20px -14px rgba(10,30,20,.3)}
 .stores-redesign .store-hero{border-radius:18px}
 
+/* ------------------------------------------------------------------ Home screen redesign (2026-12-02, per the
+   attached visual reference). Scoped under .home-redesign (V.shop in main.js, Home tab only) -- Browse keeps its
+   own .browse-redesign rules above, Stores/Cart/Account/Admin are untouched. The hero bleeds edge-to-edge like
+   .welcome-screen does (same -10px/-14px trick against main's own 12px/14px padding), since the reference shows
+   the savanna photo running to both screen edges with no card margin, unlike the rounded, inset .hero used
+   elsewhere. Buttons reuse the existing .btn/.btn.sun/.btn.ghost components (no new button styles). */
+.home-hero{position:relative;overflow:hidden;margin:-10px -14px 0;color:#fff;background:#0A3220}
+.home-hero-bg{position:absolute;inset:0;line-height:0}
+.home-hero-bg img{width:100%;height:100%;object-fit:cover;display:block}
+.home-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,50,32,.35) 0%,rgba(10,40,25,.55) 55%,rgba(8,30,20,.88) 100%)}
+.home-hero-in{position:relative;z-index:1;padding:26px 18px 24px}
+.home-badge{display:inline-block;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);backdrop-filter:blur(2px);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;margin-bottom:14px}
+.home-h{margin:0 0 8px;font:800 25px/1.25 "Bricolage Grotesque",system-ui,sans-serif;max-width:320px;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+.home-h .accent{color:var(--gold2,#FFCE3A)}
+.home-sub{margin:0 0 18px;color:#e3ede6;font-size:14px;max-width:300px}
+.home-cta{display:flex;gap:10px;margin:0}
+.home-cta .btn{margin-top:0;max-width:220px;border-radius:999px}
+.home-cta .home-login{background:rgba(255,255,255,.14);color:#fff;border:1.5px solid rgba(255,255,255,.6)}
+.home-q{margin:18px 0 12px;padding:0 2px;font:800 17px "Bricolage Grotesque",system-ui,sans-serif}
+.home-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:6px}
+.action-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:var(--card);border:1.5px solid var(--bd);border-radius:16px;padding:16px 14px;font-weight:700;font-size:14px;color:var(--tx);text-align:left;min-height:84px;box-shadow:0 8px 20px -16px rgba(10,30,20,.3)}
+.action-card .ic{font-size:24px;line-height:1}
+.action-card.sel-green{border-color:var(--g);background:var(--gl)}
+.action-card.sel-gold{border-color:var(--sun);background:#FFF7E0}
+@media(max-width:380px){.home-h{font-size:21px}.home-cta{flex-direction:column}.home-cta .btn{max-width:none}}
+
 /* Header bell/cart icon buttons (approved redesign): round, not the pill-shaped text buttons above, matching
    the reference design's icon-only header actions. */
 .hico{min-height:40px;min-width:40px;width:40px;height:40px;padding:0;border-radius:50%;position:relative;font-size:17px}
 .hico::before{content:none}
 .hico b{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:9px;background:var(--gold,var(--sun));color:#1a1a1a;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 3px;line-height:1}
+#hsearch{display:none} /* shown only on Home via html.home-on below */
+
+/* Home-screen-only header look (2026-12-02 redesign): search icon instead of bell/menu/account, "Soko" in gold.
+   Scoped to html.home-on (set from chrome() only while S.tab=='shop') so every other screen's header -- bell,
+   cart, hamburger menu, account button -- is completely unchanged. #hcart stays visible on both. */
+header .wm .soko{color:inherit}
+html.home-on #hsearch{display:inline-flex}
+html.home-on #hbell,html.home-on #mnu,html.home-on .hb #ac{display:none}
+html.home-on header .wm .soko{color:var(--gold2,#FFCE3A)}
 
 /* Verified bottom-nav tab: visible per the approved design, intentionally marked disabled/coming-soon rather
    than removed or presented as working -- its backend (Community Verified Seller) is a separate, not-yet-

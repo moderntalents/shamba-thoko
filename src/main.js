@@ -170,7 +170,7 @@ function render() {
   SO.syncUrl(ADM);
   chrome();
   $('#view').innerHTML = V[S.tab]();
-  if (S.tab == 'shop') fill();
+  if (S.tab == 'browse') fill(); // moved from 'shop' 2026-12-02: the search/filter/grid UI this drives now lives on Browse, not Home
   SO.after();
 }
 const needLogin = (after, msg) => { S.after = after; S.am = 'login'; S.tab = 'account'; render(); scrollTo(0, 0); toast(t(msg || 'needLogin')); };
@@ -208,8 +208,13 @@ const draft = () => { const f = S.f; return { id: -1, n: f.n.trim() || t('iname'
 const photoCard = () => { const f = S.f, pt = t('pts'); return `<div class="card"><div class="pn">📷 ${t('phH')}</div><p class="mut">${t('phN')}</p><input type="file" id="spi" accept="image/jpeg,image/png,image/webp" multiple data-a-change="imgs" aria-label="${t('phH')}" ${f.imgs.length >= MAXN ? 'disabled' : ''}><p class="mut">${t('phS')}</p>${f.imgs.length ? `<div class="pg">${f.imgs.map((i, n) => `<div class="pi"><div class="pw"><img src="${i.u}" alt="Photo ${n + 1} preview"><span class="tag">${t('su')}</span></div><button class="chip" aria-pressed="${f.cv == i.id}" data-a="cover" data-id="${i.id}">${f.cv == i.id ? '★ ' + t('cover') : t('mkcover')}</button><select data-a-change="ptype" data-id="${i.id}" aria-label="Photo type">${Object.keys(pt).map((k) => `<option value="${k}" ${i.k == k ? 'selected' : ''}>${pt[k]}</option>`).join('')}</select><button class="lk" data-a="prm" data-id="${i.id}">${t('prm')}</button></div>`).join('')}</div>` : ''}</div>`; };
 
 function fill() {
+  // 2026-12-02: base list is now browseSort()'s own already-shipped "buyer's county first, newest within it,
+  // every other county after" order (previously only used by V.browse's separate, simpler grid) instead of
+  // plain all(), since the search/category/county filtering UI this function drives moved here from Home onto
+  // the same screen as that ordering. browseSort is defined further down but, like everything else fill() calls,
+  // exists by the time fill() is ever invoked. Filtering and the isFeatured-first stable sort below are untouched.
   const q = S.q.toLowerCase();
-  const l = all().filter((p) => (S.cat == 'all' || p.c == S.cat) && (S.cty == 'All' || p.y == S.cty) && (!q || (p.n + ' ' + p.s).toLowerCase().includes(q)));
+  const l = browseSort(all(), S.profile && S.profile.county).filter((p) => (S.cat == 'all' || p.c == S.cat) && (S.cty == 'All' || p.y == S.cty) && (!q || (p.n + ' ' + p.s).toLowerCase().includes(q)));
   l.sort((a, b) => GR.isFeatured(b.id) - GR.isFeatured(a.id)); // paid, approved Featured products first (stable sort keeps the rest in order)
   const top = $('#ptop'); if (top) top.innerHTML = q || S.cat != 'all' || S.cty != 'All' ? '' : GR.shopTop();
   const prec = $('#prec'); if (prec) prec.innerHTML = q || S.cat != 'all' || S.cty != 'All' ? '' : recommendedHtml();
@@ -283,15 +288,17 @@ function sellGate() {
   return `<h2>${t('sellH')}</h2><div class="card gate"><div class="em" aria-hidden="true">🧺</div><p>${t('gateB')}</p><button class="btn" data-a="acct">${t('become')}</button></div>`;
 }
 const V = {
-  // Shop-page visual redesign (shop-redesign branch): wraps the unchanged markup/bindings below in a single
-  // scoping class so new CSS can restyle this page alone without touching .card/.btn/.chip globally (those
-  // base classes are shared by Browse, Stores, Cart, Account and Admin). No id, data-a, data-m or data-r
-  // binding below changed -- fill() still targets #ptop/#prec/#list exactly as before.
-  // Guest CTA row (approved redesign): shown only when !me(), purely additive -- browsing (search, categories,
-  // the grid below) is unchanged and already works without an account (see the needLogin() guards elsewhere,
-  // which only fire on cart/sell/contact/report/etc, never on viewing the shop). Create account/Log in reuse the
-  // existing A.goauth action, so this is just two new buttons wired to already-working auth code, not new auth.
-  shop: () => `<div class="shop-redesign"><section class="hero" aria-label="${esc(t('tag'))}"><div class="hero-bg" aria-hidden="true"><img src="${HERO_BG}" alt="" loading="eager"></div><div class="hero-in"><h2 class="hero-h">${t('tag')}</h2>${!me() ? `<div class="guest-cta"><button class="btn sun" data-a="goauth" data-v="signup">${t('guestCreate')}</button><button class="btn ghost" data-a="goauth" data-v="login">${t('guestLogin')}</button></div>` : ''}<div class="hero-search"><input type="search" placeholder="${t('search')}" value="${esc(S.q)}" data-m="q" data-r="fill" aria-label="${t('search')}"><select data-m="cty" data-r="fill" aria-label="${t('county')}">${opts(COUNTIES, S.cty, (c) => (c == 'All' ? t('all') : esc(c)))}</select></div></div></section><div class="chips cat-strip" role="group">${CATS.map((c) => `<button class="chip" aria-pressed="${c == S.cat}" data-a="cat" data-v="${c}">${t(c)}</button>`).join('')}</div><div id="ptop"></div><div id="prec"></div><div class="grid" id="list"></div></div>`,
+  // Home screen (2026-12-02 redesign, per the attached visual reference): now a launcher/dashboard, not the
+  // search-and-browse screen it used to be. The search box, category chips, sponsored slot (#ptop), Recommended
+  // for you (#prec) and the product grid (#list) that used to live here have all moved to V.browse below,
+  // verbatim -- see that assignment for the (unchanged) fill()-driven wiring. Guest CTA (Create account/Log in,
+  // shown only when !me()) reuses the existing A.goauth action, same as before, just restyled/repositioned.
+  // The six action cards are pure navigation: every data-a="tab" target (browse/sell/prices/doctor/orders or
+  // cart/rides) is an existing tab with its own existing guards (sellGate(), RD.dash()'s isRider() redirect to
+  // Account, needLogin() where relevant) -- nothing new is authorized or exposed by adding a shortcut to it.
+  // "My orders" goes to the seller's existing Orders tab for sellers, or Cart (which already lists the buyer's
+  // own past orders below the cart itself, see V.cart) for everyone else -- matching moreItems()'s same split.
+  shop: () => `<div class="home-redesign"><section class="home-hero" aria-label="${esc(t('tag'))}"><div class="home-hero-bg" aria-hidden="true"><img src="${HERO_BG}" alt="" loading="eager"></div><div class="home-hero-in"><span class="home-badge">${t('homeBadge')}</span><h2 class="home-h">${t('homeH')} <span class="accent">${t('homeHAccent')}</span></h2><p class="home-sub">${t('homeSub')}</p>${!me() ? `<div class="guest-cta home-cta"><button class="btn sun" data-a="goauth" data-v="signup">${t('guestCreate')}</button><button class="btn out home-login" data-a="goauth" data-v="login">${t('guestLogin')}</button></div>` : ''}</div></section><h3 class="home-q">${t('homeQ')}</h3><div class="home-actions"><button class="action-card sel-green" data-a="tab" data-v="browse"><span class="ic" aria-hidden="true">🧺</span>${t('homeBuy')}</button><button class="action-card sel-gold" data-a="tab" data-v="sell"><span class="ic" aria-hidden="true">➕</span>${t('homeSell')}</button><button class="action-card" data-a="tab" data-v="prices"><span class="ic" aria-hidden="true">📈</span>${t('homePrices')}</button><button class="action-card" data-a="tab" data-v="doctor"><span class="ic" aria-hidden="true">🩺</span>${t('homeDoctor')}</button><button class="action-card" data-a="tab" data-v="${isSeller() ? 'orders' : 'cart'}"><span class="ic" aria-hidden="true">📦</span>${t('homeOrders')}</button><button class="action-card" data-a="tab" data-v="rides"><span class="ic" aria-hidden="true">🛵</span>${t('homeDeliver')}</button></div></div>`,
   prices: () => `<h2>${t('pricesH')}</h2><div class="card">${PRICES.map((r) => `<div class="tr"><div><div class="pn">${r[0]}</div><div class="mut">${r[1]}</div></div><div style="text-align:right"><div class="pn">${KES(r[2])}</div><div class="${r[3] >= 0 ? 'up' : 'dn'}">${r[3] > 0 ? '▲' : r[3] < 0 ? '▼' : '●'} ${Math.abs(r[3])}%</div></div></div>`).join('')}</div><div class="note">${t('pricesN')}</div>`,
   doctor: () => { const d = DOC[S.crop]; return `<h2>${t('docH')}</h2><p class="mut">${t('docP')}</p><div class="chips" role="group">${Object.keys(DOC).map((k) => `<button class="chip" aria-pressed="${k == S.crop}" data-a="crop" data-v="${esc(k)}">${k}</button>`).join('')}</div>${d.map((s, i) => `<button class="opt" aria-pressed="${S.sym === i}" data-a="sym" data-v="${i}">${s[0]}</button>`).join('')}${S.sym !== null ? `<div class="card"><div class="pn">${d[S.sym][1]}</div><p>${d[S.sym][2]}</p><button class="btn" data-a="find">${t('find')}</button></div>` : ''}<div class="note" role="note">⚠ ${t('docS')}</div>`; },
   sell: () => { const g = sellGate(); if (g) return g; const f = S.f; return `<h2>${t('sellH')}</h2><label class="f" for="sn">${t('iname')}</label><input type="text" id="sn" maxlength="40" value="${esc(f.n)}" data-m="f.n"><div class="row"><div><label class="f" for="sc">${t('category')}</label><select id="sc" data-m="f.c" data-r="render">${opts(CATS.slice(1), f.c, (c) => t(c))}</select></div><div><label class="f" for="sy">${t('county')}</label><select id="sy" data-m="f.y">${opts(COUNTIES.slice(1), f.y)}</select></div></div><div class="row"><div><label class="f" for="sp">${t('price')}</label><input type="number" id="sp" inputmode="numeric" min="1" max="1000000" value="${esc(f.p)}" data-m="f.p"></div><div><label class="f" for="su">${t('unit')}</label><input type="text" id="su" maxlength="15" value="${esc(f.u)}" data-m="f.u"></div></div>${f.c == 'input' ? `<label class="ck"><input type="checkbox" data-m="f.ok" ${f.ok ? 'checked' : ''}><span>${t('agro')}</span></label>` : ''}${photoCard()}<div class="card"><label class="f" for="sv">🎥 ${t('vh')}</label><input type="file" id="sv" accept="video/mp4,video/webm,video/quicktime" data-a-change="pv"><video id="vp" controls playsinline ${f.file ? `src="${f.file}"` : ''} style="width:100%;border-radius:10px;display:${f.file ? 'block' : 'none'}"></video></div>${RD.sellCard(f)}<button class="btn out" data-a="preview">${t('prev')}</button><button class="btn sun" data-a="list" ${S.busy ? 'disabled' : ''}>${S.busy ? '…' : t('publish')}</button><div class="note">${t('sellN')}</div>`; },
@@ -669,7 +676,7 @@ function subscribe() {
   channel = sb.channel('orders-' + S.user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => reloadOrders()).on('postgres_changes', { event: '*', schema: 'public', table: 'deliveries' }, () => reloadOrders()).subscribe();
 }
 sb.auth.onAuthStateChange((ev) => { if (ev == 'SIGNED_IN' || ev == 'SIGNED_OUT') setTimeout(subscribe, 0); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { Promise.all([loadListings(), VF.loadVerified(), GR.loadPublic()]).then(() => { if (S.tab == 'shop') fill(); }); if (S.user) reloadOrders(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { Promise.all([loadListings(), VF.loadVerified(), GR.loadPublic()]).then(() => { if (S.tab == 'browse') fill(); }); if (S.user) reloadOrders(); } });
 
 // ------------------------------------------------------------------ Approved redesign (full-redesign branch)
 // Promotes the former nav-prototype-alignment preview to the real, permanent 5-tab bar (Home, Browse, Stores,
@@ -698,7 +705,14 @@ A.soon = () => toast(t('comingSoon'));
 // filter-based partition is enough to satisfy "buyer's county first, newest within it, every other county after,
 // also newest, nothing ever excluded" because all() already arrives newest-first and Array#filter is stable.
 const browseSort = (list, myCounty) => (myCounty ? [...list.filter((p) => p.y == myCounty), ...list.filter((p) => p.y != myCounty)] : list);
-V.browse = () => `<div class="browse-redesign"><div class="grid">${(() => { const l = browseSort(all(), S.profile && S.profile.county); return !S.loaded ? `<p class="mut">…</p>` : l.length ? l.map(cardHtml).join('') : `<p class="mut">${t('none')}</p>`; })()}</div></div>`;
+// 2026-12-02: Browse now also carries the search box, category chips, sponsored slot and Recommended for you
+// section that used to sit on Home (V.shop above), moved here verbatim -- same ids (#ptop/#prec/#list), same
+// data-m/data-a/data-r bindings, same fill() function (now gated on S.tab=='browse' instead of 'shop', see
+// render()), so search, category filtering, the county select, GR.shopTop() and recommendedHtml() all work
+// exactly as before, just one tab over. browseSort()'s own "buyer's county first" ordering (used by this grid
+// since Phase 2) is preserved too -- fill() now applies it as the base order before the search/category/county
+// filter runs, rather than this view sorting its own separate unfiltered copy of all().
+V.browse = () => `<div class="browse-redesign"><h2>${esc(t('browse'))}</h2><div class="browse-search"><input type="search" placeholder="${t('search')}" value="${esc(S.q)}" data-m="q" data-r="fill" aria-label="${t('search')}"><select data-m="cty" data-r="fill" aria-label="${t('county')}">${opts(COUNTIES, S.cty, (c) => (c == 'All' ? t('all') : esc(c)))}</select></div><div class="chips cat-strip" role="group">${CATS.map((c) => `<button class="chip" aria-pressed="${c == S.cat}" data-a="cat" data-v="${c}">${t(c)}</button>`).join('')}</div><div id="ptop"></div><div id="prec"></div><div class="grid" id="list"></div></div>`;
 // Phase 3 (nav-prototype-alignment branch): Stores directory. Groups the same already-loaded, already-hidden-
 // filtered all() list by seller owner id (a UUID — grouping by this, never by display name, so two sellers who
 // happen to share a name are never merged), keeping each seller's most-recent listing as the row's representative
@@ -847,6 +861,9 @@ chrome = function () {
   if (cartn) { cartn.hidden = !cn; cartn.textContent = cn; }
   const mb = $('#mmore');
   if (mb) { mb.hidden = !NAV5; if (NAV5) { mb.textContent = t('more') + (moreBadge() ? ' · ' + moreBadge() : ''); } }
+  // Home screen header (2026-12-02 redesign): search icon + cart only, "Soko" in gold -- see #hsearch/.home-on
+  // in index.html/style.css. Every other tab's header is untouched by this.
+  document.documentElement.classList.toggle('home-on', !ADM && S.tab == 'shop');
   // Verified gets its own class + a small "Soon" tag so it reads as present-but-disabled at a glance, not just
   // on tap — it is never rendered as aria-current (it can't become the active tab) and is excluded from the
   // isSeller()/RD.isRider() role juggling below since it behaves the same for every role until it has a feature.
