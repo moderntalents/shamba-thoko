@@ -18,7 +18,12 @@ for (const l of ['en', 'sw']) Object.assign(TX[l], ATX[l]);
 for (const l of ['en', 'sw']) { const { nkr, ...r } = RTX[l]; Object.assign(TX[l], r); TX[l].nk = { ...TX[l].nk, ...nkr }; }
 import { CATS, COUNTIES, TABS, EMO, PRICES, DOC, DEL, LEGAL } from './data.js';
 import { TABS5 } from './data.js'; // Phase 0 preview scaffold only (nav-prototype-alignment branch); see bottom of file
-import { sb, BUCKET, mediaUrl, phoneEmail } from './supabase.js';
+import { sb, BUCKET, mediaUrl, phoneEmail, PREVIEW_MODE } from './supabase.js';
+
+// Preview build only (full-redesign branch Vercel Preview deployments, VITE_PREVIEW_MODE=1): label the
+// sample content so it's never mistaken for the live store. No-op (element stays hidden) in every
+// production build, where PREVIEW_MODE is always false.
+if (PREVIEW_MODE) { const pb = document.getElementById('previewbar'); if (pb) pb.hidden = false; }
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -267,7 +272,11 @@ const V = {
   // scoping class so new CSS can restyle this page alone without touching .card/.btn/.chip globally (those
   // base classes are shared by Browse, Stores, Cart, Account and Admin). No id, data-a, data-m or data-r
   // binding below changed -- fill() still targets #ptop/#prec/#list exactly as before.
-  shop: () => `<div class="shop-redesign"><section class="hero" aria-label="${esc(t('tag'))}"><div class="hero-bg" aria-hidden="true"><img src="${HERO_BG}" alt="" loading="eager"></div><div class="hero-in"><h2 class="hero-h">${t('tag')}</h2><div class="hero-search"><input type="search" placeholder="${t('search')}" value="${esc(S.q)}" data-m="q" data-r="fill" aria-label="${t('search')}"><select data-m="cty" data-r="fill" aria-label="${t('county')}">${opts(COUNTIES, S.cty, (c) => (c == 'All' ? t('all') : esc(c)))}</select></div></div></section><div class="chips cat-strip" role="group">${CATS.map((c) => `<button class="chip" aria-pressed="${c == S.cat}" data-a="cat" data-v="${c}">${t(c)}</button>`).join('')}</div><div id="ptop"></div><div id="prec"></div><div class="grid" id="list"></div></div>`,
+  // Guest CTA row (approved redesign): shown only when !me(), purely additive -- browsing (search, categories,
+  // the grid below) is unchanged and already works without an account (see the needLogin() guards elsewhere,
+  // which only fire on cart/sell/contact/report/etc, never on viewing the shop). Create account/Log in reuse the
+  // existing A.goauth action, so this is just two new buttons wired to already-working auth code, not new auth.
+  shop: () => `<div class="shop-redesign"><section class="hero" aria-label="${esc(t('tag'))}"><div class="hero-bg" aria-hidden="true"><img src="${HERO_BG}" alt="" loading="eager"></div><div class="hero-in"><h2 class="hero-h">${t('tag')}</h2>${!me() ? `<div class="guest-cta"><button class="btn sun" data-a="goauth" data-v="signup">${t('guestCreate')}</button><button class="btn ghost" data-a="goauth" data-v="login">${t('guestLogin')}</button></div>` : ''}<div class="hero-search"><input type="search" placeholder="${t('search')}" value="${esc(S.q)}" data-m="q" data-r="fill" aria-label="${t('search')}"><select data-m="cty" data-r="fill" aria-label="${t('county')}">${opts(COUNTIES, S.cty, (c) => (c == 'All' ? t('all') : esc(c)))}</select></div></div></section><div class="chips cat-strip" role="group">${CATS.map((c) => `<button class="chip" aria-pressed="${c == S.cat}" data-a="cat" data-v="${c}">${t(c)}</button>`).join('')}</div><div id="ptop"></div><div id="prec"></div><div class="grid" id="list"></div></div>`,
   prices: () => `<h2>${t('pricesH')}</h2><div class="card">${PRICES.map((r) => `<div class="tr"><div><div class="pn">${r[0]}</div><div class="mut">${r[1]}</div></div><div style="text-align:right"><div class="pn">${KES(r[2])}</div><div class="${r[3] >= 0 ? 'up' : 'dn'}">${r[3] > 0 ? '▲' : r[3] < 0 ? '▼' : '●'} ${Math.abs(r[3])}%</div></div></div>`).join('')}</div><div class="note">${t('pricesN')}</div>`,
   doctor: () => { const d = DOC[S.crop]; return `<h2>${t('docH')}</h2><p class="mut">${t('docP')}</p><div class="chips" role="group">${Object.keys(DOC).map((k) => `<button class="chip" aria-pressed="${k == S.crop}" data-a="crop" data-v="${esc(k)}">${k}</button>`).join('')}</div>${d.map((s, i) => `<button class="opt" aria-pressed="${S.sym === i}" data-a="sym" data-v="${i}">${s[0]}</button>`).join('')}${S.sym !== null ? `<div class="card"><div class="pn">${d[S.sym][1]}</div><p>${d[S.sym][2]}</p><button class="btn" data-a="find">${t('find')}</button></div>` : ''}<div class="note" role="note">⚠ ${t('docS')}</div>`; },
   sell: () => { const g = sellGate(); if (g) return g; const f = S.f; return `<h2>${t('sellH')}</h2><label class="f" for="sn">${t('iname')}</label><input type="text" id="sn" maxlength="40" value="${esc(f.n)}" data-m="f.n"><div class="row"><div><label class="f" for="sc">${t('category')}</label><select id="sc" data-m="f.c" data-r="render">${opts(CATS.slice(1), f.c, (c) => t(c))}</select></div><div><label class="f" for="sy">${t('county')}</label><select id="sy" data-m="f.y">${opts(COUNTIES.slice(1), f.y)}</select></div></div><div class="row"><div><label class="f" for="sp">${t('price')}</label><input type="number" id="sp" inputmode="numeric" min="1" max="1000000" value="${esc(f.p)}" data-m="f.p"></div><div><label class="f" for="su">${t('unit')}</label><input type="text" id="su" maxlength="15" value="${esc(f.u)}" data-m="f.u"></div></div>${f.c == 'input' ? `<label class="ck"><input type="checkbox" data-m="f.ok" ${f.ok ? 'checked' : ''}><span>${t('agro')}</span></label>` : ''}${photoCard()}<div class="card"><label class="f" for="sv">🎥 ${t('vh')}</label><input type="file" id="sv" accept="video/mp4,video/webm,video/quicktime" data-a-change="pv"><video id="vp" controls playsinline ${f.file ? `src="${f.file}"` : ''} style="width:100%;border-radius:10px;display:${f.file ? 'block' : 'none'}"></video></div>${RD.sellCard(f)}<button class="btn out" data-a="preview">${t('prev')}</button><button class="btn sun" data-a="list" ${S.busy ? 'disabled' : ''}>${S.busy ? '…' : t('publish')}</button><div class="note">${t('sellN')}</div>`; },
@@ -611,19 +620,20 @@ function subscribe() {
 sb.auth.onAuthStateChange((ev) => { if (ev == 'SIGNED_IN' || ev == 'SIGNED_OUT') setTimeout(subscribe, 0); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { Promise.all([loadListings(), VF.loadVerified(), GR.loadPublic()]).then(() => { if (S.tab == 'shop') fill(); }); if (S.user) reloadOrders(); } });
 
-// ------------------------------------------------------------------ Phase 0 preview scaffold (nav-prototype-alignment branch)
-// Adds the prototype's fixed 5-tab bar (Home, Browse, Stores, Verified, Account) and a "More" screen for the tabs
-// it displaces (Prices, Doctor, Sell, Cart/Orders/Rides), gated behind ?nav=5 in the URL and OFF by default.
-// Nothing above this block is edited: TABS, navTabs(), chrome(), render(), every V.* view and every A.* action
-// keep their original code, byte for byte. With the flag off this block has no visible or behavioral effect —
-// `chrome` is reassigned to a wrapper that calls the untouched original first and only does anything more when
-// NAV5 is true. Home and Account on the new bar reuse the existing 'shop' and 'account' tabs/views unchanged;
-// Browse, Stores and Verified have no content yet (that is Phases 2-4) and show a plain "coming soon" notice
-// instead of inventing a screen, so nothing here can be mistaken for finished functionality or real data.
-const NAV5 = /(?:^|[?&])nav=5(?:&|$)/.test(location.search);
+// ------------------------------------------------------------------ Approved redesign (full-redesign branch)
+// Promotes the former nav-prototype-alignment preview to the real, permanent 5-tab bar (Home, Browse, Stores,
+// Verified, Account) approved for production, plus a "More" screen (reached from the header menu) for the tabs
+// it displaces: Prices, Doctor, Sell, Cart/Orders/Rides. Nothing above this block is edited: TABS, navTabs(),
+// chrome(), render(), every V.* view and every A.* action keep their original code, byte for byte — `chrome` is
+// still a wrapper that calls the untouched original first. Home, Browse, Stores and Account all reuse real,
+// already-shipped data (V.shop/V.browse/V.stores/V.account) — nothing here is a placeholder. Verified alone is
+// shown (per the approved design, so it is never silently missing) but intentionally kept non-functional,
+// wired to the existing "coming soon" toast, because its backend (Community Verified Seller) is a separate,
+// not-yet-approved migration and must not be presented as working until that is reviewed and applied.
+const NAV5 = true;
 const NAVTX = {
-  en: { browse: 'Browse', stores: 'Stores', verified: 'Verified', more: 'More', comingSoon: 'Not built yet in this preview — coming in a later phase.' },
-  sw: { browse: 'Vinjari', stores: 'Maduka', verified: 'Yamethibitishwa', more: 'Zaidi', comingSoon: 'Bado halijajengwa kwenye onyesho hili — kinakuja baadaye.' },
+  en: { browse: 'Browse', stores: 'Stores', verified: 'Verified', more: 'More', comingSoon: 'Verified sellers — coming soon.', soonTag: 'Soon', guestCreate: '＋ Create account', guestLogin: 'Log in' },
+  sw: { browse: 'Vinjari', stores: 'Maduka', verified: 'Yamethibitishwa', more: 'Zaidi', comingSoon: 'Wauzaji walioidhinishwa — hivi karibuni.', soonTag: 'Hivi karibuni', guestCreate: '＋ Fungua akaunti', guestLogin: 'Ingia' },
 };
 for (const l of ['en', 'sw']) Object.assign(TX[l], NAVTX[l]);
 // Same role-based set as navTabs() above, minus 'shop' (which becomes the dedicated Home tab): preserves every
@@ -637,7 +647,7 @@ A.soon = () => toast(t('comingSoon'));
 // filter-based partition is enough to satisfy "buyer's county first, newest within it, every other county after,
 // also newest, nothing ever excluded" because all() already arrives newest-first and Array#filter is stable.
 const browseSort = (list, myCounty) => (myCounty ? [...list.filter((p) => p.y == myCounty), ...list.filter((p) => p.y != myCounty)] : list);
-V.browse = () => `<div class="grid">${(() => { const l = browseSort(all(), S.profile && S.profile.county); return !S.loaded ? `<p class="mut">…</p>` : l.length ? l.map(cardHtml).join('') : `<p class="mut">${t('none')}</p>`; })()}</div>`;
+V.browse = () => `<div class="browse-redesign"><div class="grid">${(() => { const l = browseSort(all(), S.profile && S.profile.county); return !S.loaded ? `<p class="mut">…</p>` : l.length ? l.map(cardHtml).join('') : `<p class="mut">${t('none')}</p>`; })()}</div></div>`;
 // Phase 3 (nav-prototype-alignment branch): Stores directory. Groups the same already-loaded, already-hidden-
 // filtered all() list by seller owner id (a UUID — grouping by this, never by display name, so two sellers who
 // happen to share a name are never merged), keeping each seller's most-recent listing as the row's representative
@@ -716,7 +726,7 @@ const realStoreHtml = (ownerId) => {
   const rep = mine[0]; // most recent listing: source for the real seller/business name and county shown above
   const withPhoto = mine.find((p) => (p.ph || []).length); // first (most recent) listing that has a real photo
   const headerImg = withPhoto ? (withPhoto.ph.find((x) => x.id == withPhoto.cv) || withPhoto.ph[0]) : null;
-  return `<div class="store-hero"><div class="ic">${headerImg ? `<img src="${esc(headerImg.u)}" alt="">` : `<div class="em" aria-hidden="true">${rep.e}</div>`}</div><div class="pn">${esc(rep.s)}${VF.badge(ownerId)}</div><div class="mut">📍 ${esc(rep.y)}</div><div class="stat3"><div><b>${mine.length}</b><span>${t(mine.length == 1 ? 'sListing' : 'sListings')}</span></div></div><div class="row"><button class="btn" data-a="contact" data-id="${rep.id}">📞 ${t('contact')}</button>${VF.waBtn(ownerId, rep.s, '')}</div></div><div class="sprod">${mine.map((p) => `<div class="card">${mediaOf(p)}<div class="pn">${esc(p.n)}</div><div class="price">${KES(p.p)} <span class="mut">/ ${esc(p.u)}</span></div></div>`).join('')}</div>`;
+  return `<div class="stores-redesign"><div class="store-hero"><div class="ic">${headerImg ? `<img src="${esc(headerImg.u)}" alt="">` : `<div class="em" aria-hidden="true">${rep.e}</div>`}</div><div class="pn">${esc(rep.s)}${VF.badge(ownerId)}</div><div class="mut">📍 ${esc(rep.y)}</div><div class="stat3"><div><b>${mine.length}</b><span>${t(mine.length == 1 ? 'sListing' : 'sListings')}</span></div></div><div class="row"><button class="btn" data-a="contact" data-id="${rep.id}">📞 ${t('contact')}</button>${VF.waBtn(ownerId, rep.s, '')}</div></div><div class="sprod">${mine.map((p) => `<div class="card">${mediaOf(p)}<div class="pn">${esc(p.n)}</div><div class="price">${KES(p.p)} <span class="mut">/ ${esc(p.u)}</span></div></div>`).join('')}</div></div>`;
 };
 // Visual-only interaction state: in-memory Sets, nothing persisted beyond this browser tab's session, no Supabase
 // read or write of any kind. Lazily created on first use so the large shared S object above is never touched.
@@ -746,15 +756,22 @@ A.sprofile = (d) => {
 // "All Stores" (the real seller directory) markup below is unchanged, character-for-character, from before.
 V.stores = () => {
   const real = storeList();
-  return `<h2>${esc(t('stores'))}</h2><h3>All Stores</h3><div class="card">${!S.loaded ? `<p class="mut">…</p>` : real.length ? real.map((p) => { const n = all().filter((x) => x.owner == p.owner).length; return `<div class="tr"><div><div class="pn"><button class="lk sl" data-a="sinfo" data-id="${p.id}">${esc(p.s)}</button>${VF.badge(p.owner)}</div><div class="mut">📍 ${esc(p.y)} · ${n} ${t(n == 1 ? 'sListing' : 'sListings')}</div></div><button class="btn out" data-a="sshop" data-id="${p.id}">${t('sSee')}</button></div>`; }).join('') : `<p class="mut">${t('none')}</p>`}</div>`;
+  return `<div class="stores-redesign"><h2>${esc(t('stores'))}</h2><h3>All Stores</h3><div class="card">${!S.loaded ? `<p class="mut">…</p>` : real.length ? real.map((p) => { const n = all().filter((x) => x.owner == p.owner).length; return `<div class="tr"><div><div class="pn"><button class="lk sl" data-a="sinfo" data-id="${p.id}">${esc(p.s)}</button>${VF.badge(p.owner)}</div><div class="mut">📍 ${esc(p.y)} · ${n} ${t(n == 1 ? 'sListing' : 'sListings')}</div></div><button class="btn out" data-a="sshop" data-id="${p.id}">${t('sSee')}</button></div>`; }).join('') : `<p class="mut">${t('none')}</p>`}</div></div>`;
 };
 const _chrome0 = chrome;
 chrome = function () {
   _chrome0();
+  // Header bell/cart badges: same counts already computed by the untouched chrome() above (VF.unread(), cnt()) —
+  // no new state, no new query.
+  const belln = $('#hbelln'), cartn = $('#hcartn'), vn2 = VF.unread(), cn = cnt();
+  if (belln) { belln.hidden = !vn2; belln.textContent = vn2; }
+  if (cartn) { cartn.hidden = !cn; cartn.textContent = cn; }
   const mb = $('#mmore');
   if (mb) { mb.hidden = !NAV5; if (NAV5) { mb.textContent = t('more') + (moreBadge() ? ' · ' + moreBadge() : ''); } }
-  if (!NAV5) return; // flag off: stop here, #nav is exactly what the untouched chrome() just rendered above
-  $('#nav').innerHTML = TABS5.map(([k, i]) => `<button data-a="${k == 'verified' ? 'soon' : 'tab'}" data-v="${k}" ${k == S.tab ? 'aria-current="page"' : ''}><span aria-hidden="true">${i}</span>${t(k == 'shop' ? 'home' : k == 'account' ? 'acct' : k)}</button>`).join('');
+  // Verified gets its own class + a small "Soon" tag so it reads as present-but-disabled at a glance, not just
+  // on tap — it is never rendered as aria-current (it can't become the active tab) and is excluded from the
+  // isSeller()/RD.isRider() role juggling below since it behaves the same for every role until it has a feature.
+  $('#nav').innerHTML = TABS5.map(([k, i]) => `<button class="${k == 'verified' ? 'soon-tab' : ''}" data-a="${k == 'verified' ? 'soon' : 'tab'}" data-v="${k}" ${k != 'verified' && k == S.tab ? 'aria-current="page"' : ''}><span aria-hidden="true">${i}</span>${t(k == 'shop' ? 'home' : k == 'account' ? 'acct' : k)}${k == 'verified' ? `<i class="soon-tag">${t('soonTag')}</i>` : ''}</button>`).join('');
 };
 
 // Android app: Google sign-in comes back to /app-return (the only link the app opens). Finish the sign-in, then

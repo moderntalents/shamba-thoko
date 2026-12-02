@@ -309,6 +309,9 @@ textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:1
    Visual direction: bolder rounded cards, a stronger green/gold accent, pill-shaped buttons -- matching the
    brighter green-and-yellow reference design, while every data-a/data-m binding, id and piece of real content
    stays exactly as already rendered by V.shop/cardHtml. */
+.guest-cta{display:flex;gap:10px;margin:0 0 14px}
+.guest-cta .btn{margin-top:0}
+.btn.ghost{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.55)}
 .shop-redesign .hero{border-radius:22px;box-shadow:0 14px 34px -16px rgba(10,50,32,.55)}
 .shop-redesign .hero-h{font-size:22px;letter-spacing:-.01em}
 .shop-redesign .hero-search input,.shop-redesign .hero-search select{border-radius:999px;padding:0 16px;box-shadow:0 2px 8px -3px rgba(0,0,0,.25)}
@@ -326,3 +329,34 @@ textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:1
 .shop-redesign .grid .card .btn.out{border-width:1.5px}
 .shop-redesign .grid .card .cvb,.shop-redesign .grid .card img{border-radius:12px}
 @media(hover:hover){.shop-redesign .grid .card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -16px rgba(10,30,20,.4)}}
+
+/* ------------------------------------------------------------------ Full redesign (full-redesign branch)
+   Extends the exact same card/grid treatment above to Browse and Stores (both already real, already
+   Supabase-backed screens -- V.browse/V.stores markup below is only wrapped in these classes, nothing about
+   their data or bindings changes) so the whole approved 5-tab app reads as one consistent design instead of
+   the polish stopping at Home. Additive only, same discipline as the block above. */
+.browse-redesign .grid{gap:14px}
+.browse-redesign .grid .card{border-radius:18px;border-color:transparent;box-shadow:0 10px 26px -16px rgba(10,30,20,.3);padding:12px 12px 14px;gap:4px}
+.browse-redesign .grid .card .btn{border-radius:999px;font-weight:800;margin-top:8px}
+.browse-redesign .grid .card .cvb,.browse-redesign .grid .card img{border-radius:12px}
+.stores-redesign .card{border-radius:18px;border-color:transparent;box-shadow:0 10px 26px -16px rgba(10,30,20,.3)}
+.stores-redesign .tr{border-bottom:1px solid var(--bd)}
+.stores-redesign .btn.out{border-radius:999px;border-width:1.5px}
+.stores-redesign .sprod .card{border-radius:16px;border-color:transparent;box-shadow:0 8px 20px -14px rgba(10,30,20,.3)}
+.stores-redesign .store-hero{border-radius:18px}
+
+/* Header bell/cart icon buttons (approved redesign): round, not the pill-shaped text buttons above, matching
+   the reference design's icon-only header actions. */
+.hico{min-height:40px;min-width:40px;width:40px;height:40px;padding:0;border-radius:50%;position:relative;font-size:17px}
+.hico::before{content:none}
+.hico b{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:9px;background:var(--gold,var(--sun));color:#1a1a1a;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 3px;line-height:1}
+
+/* Verified bottom-nav tab: visible per the approved design, intentionally marked disabled/coming-soon rather
+   than removed or presented as working -- its backend (Community Verified Seller) is a separate, not-yet-
+   approved migration. */
+nav button.soon-tab{opacity:.55}
+nav button .soon-tag{position:absolute;top:2px;left:50%;transform:translateX(-50%);background:var(--mut);color:#fff;font-size:8.5px;font-style:normal;font-weight:700;border-radius:6px;padding:0 4px;white-space:nowrap}
+
+/* Preview-build banner (full-redesign branch Vercel Preview deployments only, VITE_PREVIEW_MODE=1).
+   Stays hidden (default #previewbar[hidden] in index.html) in every production build. */
+#previewbar{background:var(--gold,var(--sun));color:#1a1a1a;text-align:center;font-size:12.5px;font-weight:700;padding:6px 10px;line-height:1.3}

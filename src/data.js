@@ -1,11 +1,13 @@
 export const CATS = ['all', 'produce', 'seedling', 'input'];
 export const COUNTIES = ['All', 'Baringo', 'Bomet', 'Bungoma', 'Busia', 'Elgeyo-Marakwet', 'Embu', 'Garissa', 'Homa Bay', 'Isiolo', 'Kajiado', 'Kakamega', 'Kericho', 'Kiambu', 'Kilifi', 'Kirinyaga', 'Kisii', 'Kisumu', 'Kitui', 'Kwale', 'Laikipia', 'Lamu', 'Machakos', 'Makueni', 'Mandera', 'Marsabit', 'Meru', 'Migori', 'Mombasa', "Murang'a", 'Nairobi', 'Nakuru', 'Nandi', 'Narok', 'Nyamira', 'Nyandarua', 'Nyeri', 'Samburu', 'Siaya', 'Taita-Taveta', 'Tana River', 'Tharaka-Nithi', 'Trans-Nzoia', 'Turkana', 'Uasin Gishu', 'Vihiga', 'Wajir', 'West Pokot'];
 export const TABS = [['shop', '🛒'], ['prices', '📈'], ['doctor', '🩺'], ['sell', '➕'], ['cart', '🧺']];
-// Phase 0 preview scaffold (nav-prototype-alignment branch, flag-gated in main.js): the prototype's fixed
-// 5-tab bar. TABS above is untouched and is still what every existing screen and role uses when the flag is off.
-// Verified tab removed (placeholder-only, wired to a "coming soon" toast) until it has a working feature. The
-// real per-seller verification screen (S.tab == 'verify', singular) in src/verify.js is unrelated and untouched.
-export const TABS5 = [['shop', '🏠'], ['browse', '🧭'], ['stores', '🏪'], ['account', '👤']];
+// Approved redesign (full-redesign branch): the real, permanent 5-tab bar (nav=5 flag removed in main.js).
+// TABS above is kept and still powers the "More" screen (Prices/Doctor/Sell/Cart/Orders/Rides), now reached from
+// the header menu instead of the bottom bar. Verified is visible per the approved design but intentionally
+// disabled (wired to the existing "coming soon" toast, see A.soon in main.js) until its own backend — kept
+// separate from this redesign — is reviewed and approved. The real per-seller paid-verification screen
+// (S.tab == 'verify', singular) in src/verify.js is unrelated and untouched.
+export const TABS5 = [['shop', '🏠'], ['browse', '🧭'], ['stores', '🏪'], ['verified', '✓'], ['account', '👤']];
 export const EMO = { produce: '🧺', seedling: '🌱', input: '📦' };
 
 // Guide prices (shown with a note that they are not today's official prices).
