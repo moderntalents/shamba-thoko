@@ -19,6 +19,7 @@ for (const l of ['en', 'sw']) { const { nkr, ...r } = RTX[l]; Object.assign(TX[l
 import { CATS, COUNTIES, TABS, EMO, PRICES, DOC, DEL, LEGAL } from './data.js';
 import { TABS5 } from './data.js'; // Phase 0 preview scaffold only (nav-prototype-alignment branch); see bottom of file
 import { sb, BUCKET, mediaUrl, phoneEmail, PREVIEW_MODE } from './supabase.js';
+import { getMarketPrices } from './marketPrices.js';
 
 // Preview build only (full-redesign branch Vercel Preview deployments, VITE_PREVIEW_MODE=1): label the
 // sample content so it's never mistaken for the live store. No-op (element stays hidden) in every
@@ -209,18 +210,19 @@ function fill() {
   const prec = $('#prec'); if (prec) prec.innerHTML = q || S.cat != 'all' || S.cty != 'All' ? '' : recommendedHtml();
   $('#list').innerHTML = !S.loaded ? `<p class="mut">…</p>` : l.length ? l.map(cardHtml).join('') : `<p class="mut">${t('none')}</p>`;
 }
-// Phase D (nav-prototype-alignment branch): "Recommended for you" -- purely organic, unpaid ranking, built on the
-// same already-loaded, already-sorted (newest-first) all() list and the same browseSort() used by the Browse tab:
-// buyer's own county first (newest within it, order preserved by the stable filter), then every other county,
-// also newest-first; with no saved county (anonymous or no-profile buyer) browseSort() returns the untouched
-// newest-marketwide list unchanged. Paid Featured listings (GR.isFeatured) are excluded here on purpose -- they
-// keep their own separate, labelled placement (the "Featured" tag in the main grid, and GR.shopTop()'s own
-// "Sponsored"/"Promoted shops" block above) and never influence this organic ranking or appear twice. Capped to
-// 12 so this stays a short recommendations strip, not a second copy of the whole catalogue. No new Supabase
-// query, no new state: reuses S.listings, S.profile.county and the existing cardHtml() card renderer untouched.
+// "Recommended for you" (updated 2026-12-02, superseding the earlier Phase D organic-listing-ranking version
+// of this section): per explicit product direction, this section is narrowed, for now, to a VEGETABLES-ONLY
+// market-price board -- each card is a market-price reference (vegetable + market/town + price/unit + a
+// prominent "MARKET PRICE" label + last-updated date), not an individual seller's product, so it intentionally
+// does not reuse cardHtml() or S.listings at all. See src/marketPrices.js for the data-source rules: real,
+// verified prices in the live app (not built yet -- a separate backend proposal) vs. clearly-labelled
+// illustrative sample prices in this development preview. Fruits, grains and farm inputs are out of scope for
+// now but the row shape already carries a `category` field so widening this later needs no redesign.
+const fD = (iso) => new Date(iso).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' });
+const marketPriceCardHtml = (m) => `<div class="card mkt-card"><div class="badge-mkt">${t('mktPrice')}</div>${m.photo ? `<img class="mkt-img" src="${esc(m.photo)}" loading="lazy" alt="${esc(m.vegetable)}">` : `<div class="em" aria-hidden="true">${m.emoji || '🥬'}</div>`}<div class="pn">${esc(m.vegetable)}</div><div class="mut">📍 ${esc(m.market)}, ${esc(m.town)}</div><div class="price">${KES(m.price)} <span class="mut">/ ${esc(m.unit)}</span></div><div class="mut">${t('mktUpdated')} ${fD(m.updated_at)}</div>${PREVIEW_MODE ? `<span class="badge-preview">${t('mktSample')}</span>` : ''}</div>`;
 const recommendedHtml = () => {
-  const l = browseSort(all(), S.profile && S.profile.county).filter((p) => !GR.isFeatured(p.id)).slice(0, 12);
-  return l.length ? `<h3>${esc(t('recFor'))}</h3><div class="grid">${l.map(cardHtml).join('')}</div>` : '';
+  const l = getMarketPrices(PREVIEW_MODE).filter((m) => m.category == 'vegetable');
+  return l.length ? `<h3>${esc(t('recFor'))}</h3><div class="grid">${l.map(marketPriceCardHtml).join('')}</div>` : '';
 };
 const opts = (a, sel, fn) => a.map((x) => `<option value="${esc(x)}" ${x == sel ? 'selected' : ''}>${fn ? fn(x) : esc(x)}</option>`).join('');
 
