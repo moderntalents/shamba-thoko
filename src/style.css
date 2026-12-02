@@ -380,3 +380,23 @@ nav button .soon-tag{position:absolute;top:2px;left:50%;transform:translateX(-50
 /* Preview-build banner (full-redesign branch Vercel Preview deployments only, VITE_PREVIEW_MODE=1).
    Stays hidden (default #previewbar[hidden] in index.html) in every production build. */
 #previewbar{background:var(--gold,var(--sun));color:#1a1a1a;text-align:center;font-size:12.5px;font-weight:700;padding:6px 10px;line-height:1.3}
+
+/* Welcome/login screen (2026-12-02, per the attached visual reference): full-bleed photo background with a
+   dark-green rounded panel over the bottom, matching the .hero/.hero-bg technique above but as the entire
+   screen rather than a card. Scoped under .welcome-screen so nothing else is affected; .welcome-panel reuses
+   the existing .btn/.btn.sun/.btn.out/.gbtn/.or components with overrides only where the dark-green background
+   needs different contrast (an outline button or a divider that was styled for a light background). */
+.welcome-screen{position:relative;margin:-10px -14px 0;min-height:calc(100vh - 118px);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.welcome-bg{position:absolute;inset:0;line-height:0}
+.welcome-bg img{width:100%;height:100%;object-fit:cover;display:block}
+.welcome-panel{position:relative;z-index:1;background:linear-gradient(180deg,rgba(10,50,32,.88) 0%,#0F5132 22%,#0F5132 100%);color:#fff;border-radius:28px 28px 0 0;padding:28px 22px 26px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 -10px 30px -10px rgba(0,0,0,.35)}
+.welcome-logo{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#fff;margin-bottom:14px;box-shadow:0 10px 20px -10px rgba(0,0,0,.4)}
+.welcome-panel h2{margin:0 0 4px;font:800 21px "Bricolage Grotesque",system-ui,sans-serif}
+.welcome-sub{margin:0 0 18px;color:#cfe3d7;font-size:13.5px}
+.welcome-panel .btn{max-width:340px;border-radius:999px}
+.welcome-panel .btn.out{color:#fff;border-color:rgba(255,255,255,.65);background:transparent}
+.welcome-panel .gbtn{max-width:340px}
+.welcome-panel .or{color:#cfe3d7;width:100%;max-width:340px}
+.welcome-panel .or::before,.welcome-panel .or::after{background:rgba(255,255,255,.3)}
+.welcome-safe{margin:14px 0 0;color:#9fc2ad;font-size:12px}
+@media(max-width:420px){.welcome-panel{padding:22px 16px 20px}.welcome-logo{width:54px;height:54px}}

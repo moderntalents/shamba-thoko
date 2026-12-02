@@ -34,7 +34,7 @@ const KES = (n) => 'KES ' + Number(n || 0).toLocaleString('en-KE');
 const S = {
   lang: 'en', tab: 'shop', cat: 'all', q: '', cty: 'All', cart: {}, crop: 'Tomato', sym: null, dm: 'boda', addr: '', phone: '', agree: false,
   f: { n: '', c: 'produce', y: 'Kirinyaga', p: '', u: '', ok: false, file: null, fileObj: null, imgs: [], cv: '' },
-  am: 'login', after: null, spw: false, of: 'all', pend: null, gal: null,
+  am: null, after: null, spw: false, of: 'all', pend: null, gal: null, // am: null shows welcomeHtml() first (2026-12-02)
   user: null, profile: null, admin: false,
   listings: [], orders: [], reports: [], accounts: [], loaded: false, busy: false,
 };
@@ -139,7 +139,7 @@ function chrome() {
   const vn = VF.unread();
   // Logged out: a clear "Log in / Sign up" button. Logged in: the existing account button.
   b.classList.toggle('lo', !m);
-  b.hidden = ADM && !m; // the admin page already shows its own login form
+  b.hidden = !m; // logged out: the Welcome screen's own Log In/Create Account buttons are the entry point now (2026-12-02); the admin page already shows its own login form too
   const lbl = GG.needsProfile() ? t('gFinish') : t('lsu');
   b.textContent = m ? m.name.split(' ')[0] + (pn ? ' · ' + pn : '') + (vn ? ' 🔔' + vn : '') : lbl;
   b.setAttribute('aria-label', m ? t('acct') + ': ' + m.name : lbl);
@@ -326,16 +326,19 @@ ${VF.adminSection()}${GR.adminSection()}${SO.adminSection()}${RD.adminSection()}
 <label class="alog-ck"><input type="checkbox" data-a-change="spw" ${S.spw ? 'checked' : ''}><span>${t('show')}</span></label><p class="err" id="aerr" role="alert"></p>
 <button class="alog-btn" data-a="auth" ${S.busy ? 'disabled' : ''}>${S.busy ? '…' : t('admSignIn')}</button><button class="alog-lk" data-a="forgot">${t('forgot')}</button></div></div>`;
     }
+    // Welcome/login screen (2026-12-02): a path-choice screen (see welcomeHtml() above) comes before this
+    // existing form -- shown only once the user has actually picked Log in / Create account / Continue with
+    // phone (S.am set by A.goauth, called from welcomeHtml()'s buttons). Nothing inside the form below changed.
+    if (!m && !S.am) return welcomeHtml();
     if (!m) {
-      // Marketplace login/signup (Phase B reskin). ADM is always false on this branch -- the ADM+!m case
-      // returns above at line ~284 -- so the old `${ADM ? ... : ...}` ternaries here were dead code; dropped
-      // for clarity, with no change in behaviour. Every field, data-m/data-a binding and conditional below is
-      // unchanged from before the reskin; only the surrounding markup/classes (.ulog*, defined in style.css)
-      // and the icon-wrapped phone/password rows are new.
+      // Marketplace login/signup (Phase B reskin, trimmed 2026-12-02: the old ulog-ic icon + h2 title + "Shamba
+      // Soko" subtitle duplicated the brand mark now shown on welcomeHtml() just before this screen, so it's
+      // replaced by a plain back-to-welcome link; every field, data-m/data-a binding and conditional below is
+      // otherwise unchanged from before).
       const su = S.am == 'signup', pt = S.spw ? 'text' : 'password';
       const phoneIc = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>`;
       const lockIc = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
-      return `<div class="ulog"><div class="ulog-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C12 2 7 6 7 12a5 5 0 0 0 10 0c0-6-5-10-5-10z"/><path d="M12 22v-9"/></svg></div><h2>${su ? t('signup') : t('login')}</h2><p class="ulog-sub">Shamba Soko</p><div class="ulog-card" id="authf">${GG.button(su ? t('gUp') : t('gCont'))}${su ? `<div class="mut" style="margin-bottom:6px">${t('iam')}</div>${['buyer', 'seller', 'rider'].map((r) => `<button class="opt" aria-pressed="${f.role == r}" data-a="role" data-v="${r}">${t(r == 'buyer' ? 'roleB' : r == 'seller' ? 'roleS' : 'roleR')}</button>`).join('')}<label class="f" for="an">${t('fname')}</label><input type="text" id="an" maxlength="40" autocomplete="name" value="${esc(f.name)}" data-m="af.name">${f.role == 'seller' ? `<label class="f" for="ab">${t('biz')}</label><input type="text" id="ab" maxlength="40" autocomplete="organization" value="${esc(f.biz)}" data-m="af.biz">` : ''}<label class="f" for="ay">${t('county')}</label><select id="ay" data-m="af.y">${opts(COUNTIES.slice(1), f.y)}</select>` : ''}<label class="f" for="ap">${t('lphone')}</label><div class="ulog-in">${phoneIc}<input type="tel" id="ap" inputmode="tel" autocomplete="tel" maxlength="16" value="${esc(f.phone)}" data-m="af.phone"></div><label class="f" for="aw">${su ? t('pw') : t('pwl')}</label><div class="ulog-in">${lockIc}<input type="${pt}" id="aw" maxlength="64" autocomplete="${su ? 'new-password' : 'current-password'}" value="${esc(f.pw)}" data-m="af.pw"></div>${su ? `<label class="f" for="aw2">${t('pw2')}</label><div class="ulog-in">${lockIc}<input type="${pt}" id="aw2" maxlength="64" autocomplete="new-password" value="${esc(f.pw2)}" data-m="af.pw2"></div>` : ''}<label class="ck"><input type="checkbox" data-a-change="spw" ${S.spw ? 'checked' : ''}><span>${t('show')}</span></label><p class="err" id="aerr" role="alert"></p><button class="ulog-btn" data-a="auth" ${S.busy ? 'disabled' : ''}>${S.busy ? '…' : su ? t('signup') : t('login')}</button>${su ? '' : `<button class="lk forgot" data-a="forgot">🔑 ${t('forgot')}</button>`}<div class="authalt"><span>${su ? t('haveaccQ') : t('noaccQ')}</span><button class="btn out" data-a="goauth" data-v="${su ? 'login' : 'signup'}">${su ? t('login') : t('signup')}</button></div></div><div class="note">${t('accN')}</div></div>`;
+      return `<div class="ulog"><button class="lk" data-a="setam" data-v="">← ${t('back')}</button><h2>${su ? t('signup') : t('login')}</h2><div class="ulog-card" id="authf">${GG.button(su ? t('gUp') : t('gCont'))}${su ? `<div class="mut" style="margin-bottom:6px">${t('iam')}</div>${['buyer', 'seller', 'rider'].map((r) => `<button class="opt" aria-pressed="${f.role == r}" data-a="role" data-v="${r}">${t(r == 'buyer' ? 'roleB' : r == 'seller' ? 'roleS' : 'roleR')}</button>`).join('')}<label class="f" for="an">${t('fname')}</label><input type="text" id="an" maxlength="40" autocomplete="name" value="${esc(f.name)}" data-m="af.name">${f.role == 'seller' ? `<label class="f" for="ab">${t('biz')}</label><input type="text" id="ab" maxlength="40" autocomplete="organization" value="${esc(f.biz)}" data-m="af.biz">` : ''}<label class="f" for="ay">${t('county')}</label><select id="ay" data-m="af.y">${opts(COUNTIES.slice(1), f.y)}</select>` : ''}<label class="f" for="ap">${t('lphone')}</label><div class="ulog-in">${phoneIc}<input type="tel" id="ap" inputmode="tel" autocomplete="tel" maxlength="16" value="${esc(f.phone)}" data-m="af.phone"></div><label class="f" for="aw">${su ? t('pw') : t('pwl')}</label><div class="ulog-in">${lockIc}<input type="${pt}" id="aw" maxlength="64" autocomplete="${su ? 'new-password' : 'current-password'}" value="${esc(f.pw)}" data-m="af.pw"></div>${su ? `<label class="f" for="aw2">${t('pw2')}</label><div class="ulog-in">${lockIc}<input type="${pt}" id="aw2" maxlength="64" autocomplete="new-password" value="${esc(f.pw2)}" data-m="af.pw2"></div>` : ''}<label class="ck"><input type="checkbox" data-a-change="spw" ${S.spw ? 'checked' : ''}><span>${t('show')}</span></label><p class="err" id="aerr" role="alert"></p><button class="ulog-btn" data-a="auth" ${S.busy ? 'disabled' : ''}>${S.busy ? '…' : su ? t('signup') : t('login')}</button>${su ? '' : `<button class="lk forgot" data-a="forgot">🔑 ${t('forgot')}</button>`}<div class="authalt"><span>${su ? t('haveaccQ') : t('noaccQ')}</span><button class="btn out" data-a="goauth" data-v="${su ? 'login' : 'signup'}">${su ? t('login') : t('signup')}</button></div></div><div class="note">${t('accN')}</div></div>`;
     }
     const mine = S.listings.filter((p) => p.owner == m.id), so = S.orders.filter((o) => o.sl == m.id), bo = S.orders.filter((o) => o.b == m.id);
     return `<h2>${t('acct')}</h2><div class="card"><div class="pn">${esc(m.name)}${VF.badge(m.id)} <span class="badge">${t(m.role)}</span>${isAdmin() ? ` <span class="badge">${t('admin')}</span>` : ''}</div>${m.biz ? `<div class="mut">🏪 ${esc(m.biz)}</div>` : ''}<div class="mut">📞 ${showPh(m.phone)}</div><div class="mut">📍 ${esc(m.county)}</div><div class="mut">${t('since')} ${new Date(m.created_at).toLocaleDateString('en-KE')}</div></div>${isAdmin() ? `<button class="btn sun" data-a="admin">🛡️ ${t('adminD')}</button>` : ''}` +
@@ -499,6 +502,7 @@ const A = {
   rprofile: (d) => { const p = findL(d.id); if (!p) return; dlgOpen(realStoreHtml(p.owner)); },
   acct: () => { S.tab = 'account'; if (!me()) S.am = 'login'; render(); scrollTo(0, 0); },
   goauth: (d) => { S.am = d.v; if (d.n) S.after = d.n; if (d.r) S.af.role = d.r; S.tab = 'account'; render(); scrollTo(0, 0); },
+  setam: (d) => { S.am = d.v || null; render(); scrollTo(0, 0); }, // back-to-welcome link on the login/signup form
   role: (d) => { S.af.role = d.v; render(); },
   spw: (el) => { S.spw = el.checked; render(); },
   forgot: () => dlgOpen(`<h2>${t('forgot')}</h2><p>${t('forgotN')}</p>`),
@@ -526,7 +530,7 @@ const A = {
     }
     await afterSignIn();
   },
-  logout: async () => { await sb.auth.signOut(); S.user = null; S.profile = null; S.admin = false; S.orders = []; S.phone = ''; S.am = 'login'; S.af = blankAf(); S.tab = 'shop'; toast(t('bye')); render(); scrollTo(0, 0); },
+  logout: async () => { await sb.auth.signOut(); S.user = null; S.profile = null; S.admin = false; S.orders = []; S.phone = ''; S.am = null; S.af = blankAf(); S.tab = 'shop'; toast(t('bye')); render(); scrollTo(0, 0); },
   become: () => guarded(async () => {
     const b = S.af.biz.trim(); if (!me()) return needLogin('account'); if (b.length < 2) return toast(t('eBiz'));
     if ((await rpc('become_seller', { p_biz: b })).error) return;
@@ -740,6 +744,31 @@ const mediaFor = (key) => (PHOTOS[key] ? `<img src="${PHOTOS[key]}" alt="" loadi
 // crop rows, rolling hills, morning light, no people, no text, nothing that could be mistaken for a seller's
 // own upload or a real listing photo. Purely decorative; no product/seller data is drawn from or implied by it.
 const HERO_BG = '/sample/hero-farm-real.jpg';
+// Welcome/login screen background (2026-12-02 redesign, see welcomeHtml() below). A real Kenyan tea-plantation
+// photo (AI-generated via Canva's AI Image Generator, logged into the user's own Canva account, after the
+// Canva MCP tool's image-generation credits ran out) -- rolling hills of tea bushes, not the vegetable-crop
+// HERO_BG used elsewhere in the app.
+const WELCOME_BG = '/sample/tea-plantation.jpg';
+const PHONE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
+// Welcome/login screen (2026-12-02, per the attached visual reference): a single "choose how to continue"
+// screen -- photo background, dark-green panel, the real brand mark, Log in / Create account, then Google /
+// phone. Shown only before S.am is set (see account()'s `if (!S.am) return welcomeHtml();` guard just above its
+// existing marketplace login/signup form, which is unchanged and still does the real work once a path is
+// picked). Every button below calls an already-working action -- goauth (existing login/signup routing) or
+// google (GG's existing Google sign-in) -- nothing new is wired up here. "Continue with phone" intentionally
+// goes to the same place as "Log in": there is no separate passwordless-phone method in this app, only the
+// existing phone+password sign-in, so this button is a second, reference-matching entry point to that same
+// working flow rather than a new one.
+const welcomeHtml = () => `<div class="welcome-screen"><div class="welcome-bg" aria-hidden="true"><img src="${WELCOME_BG}" alt=""></div><div class="welcome-panel">
+<div class="welcome-logo" aria-hidden="true"><svg viewBox="0 0 120 120" width="46" height="46"><circle cx="60" cy="60" r="54" fill="none" stroke="#115035" stroke-width="5"/><path d="M60 52v46" stroke="#115035" stroke-width="5" stroke-linecap="round"/><path d="M58.8 71.6C41.5 71 31.5 59 31.4 42.3 47.5 43 56.5 52.5 58.8 71.6z" fill="#115035"/><path d="M59.8 60.2C60 39 73.5 25.5 94 24 92.8 45 81 58.6 59.8 60.2z" fill="#F2B101"/></svg></div>
+<h2>${t('welcomeH')}</h2><p class="welcome-sub">${t('welcomeSub')}</p>
+<button class="btn sun" data-a="goauth" data-v="login">${t('login')}</button>
+<button class="btn out" data-a="goauth" data-v="signup">${t('signup')}</button>
+<div class="or"><span>${t('welcomeOr')}</span></div>
+<button class="gbtn" data-a="google" ${S.busy ? 'disabled' : ''}>${GG.logo}<span>${t('gCont')}</span></button>
+<button class="gbtn" data-a="goauth" data-v="login">${PHONE_SVG}<span>${t('contPhone')}</span></button>
+<p class="welcome-safe">🛡️ ${t('dataSafe')}</p>
+</div></div>`;
 // Products matched to what each business actually sells, as given: Wa Penina Shop (tomatoes, carrots -- corrected
 // from the earlier groceries placeholder), Kariuki Farm (maize), Muchina Farm (Hass avocados, Fuerte avocados and
 // avocado seedlings -- all three as the user supplied photos for), Davis Kiosk (fish). Davis Kiosk's kind moved
