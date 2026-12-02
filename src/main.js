@@ -240,7 +240,11 @@ const marketPriceCardHtml = (m) => {
 };
 const recommendedHtml = () => {
   const l = getMarketPrices(PREVIEW_MODE).filter((m) => m.category == 'vegetable');
-  return l.length ? `<h3>${esc(t('recFor'))}</h3><div class="mkt-list">${l.map(marketPriceCardHtml).join('')}</div>` : '';
+  // mkt-grid (2026-12-03): an extra class alongside mkt-list, scoped (see style.css) to .browse-redesign only --
+  // it lays these same marketPriceCardHtml() cards out in the same 2-col grid/size as the product cards below,
+  // so the Browse feed reads as one uniform size. The shared-link landing page in social.js reuses
+  // marketPriceCardHtml() with plain .mkt-list (no mkt-grid) and keeps its own full-width single-card layout.
+  return l.length ? `<h3>${esc(t('recFor'))}</h3><div class="mkt-list mkt-grid">${l.map(marketPriceCardHtml).join('')}</div>` : '';
 };
 const opts = (a, sel, fn) => a.map((x) => `<option value="${esc(x)}" ${x == sel ? 'selected' : ''}>${fn ? fn(x) : esc(x)}</option>`).join('');
 
