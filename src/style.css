@@ -347,6 +347,15 @@ textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:1
 .browse-redesign .grid .card .btn.out{border-width:1.5px}
 .browse-redesign .grid .card .cvb,.browse-redesign .grid .card img{border-radius:12px}
 @media(hover:hover){.browse-redesign .grid .card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -16px rgba(10,30,20,.4)}}
+/* 2026-12-03: fixes cards without a photo looking shorter/different-shaped than cards with one. mediaOf() in
+   main.js (unchanged) falls back to a bare, unboxed emoji <div class="em"> when a listing has no photos -- unlike
+   the .cvb photo button, which is already boxed to a fixed width/aspect-ratio by the base #view .cvb rule, that
+   bare emoji had no size of its own, so its card collapsed to a fraction of the height of a card with a real
+   photo. Giving the same fallback emoji the exact same box (same aspect-ratio/background/radius as .cvb) makes
+   every card in Browse's grid the same height regardless of whether that particular listing has a photo. Scoped
+   to Browse only, and only to the product card's own media slot (direct child of .card, where mediaOf() always
+   places it) -- the .em used elsewhere (gate screens, store header, seedling/sell-gate icons) is untouched. */
+.browse-redesign .grid .card > .em{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:4/3;margin:0;border-radius:12px;background:var(--gl)}
 
 /* ------------------------------------------------------------------ Full redesign (full-redesign branch)
    Extends the same card treatment to Stores (already a real, already Supabase-backed screen -- V.stores markup
