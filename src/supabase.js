@@ -21,7 +21,16 @@ export const sb = PREVIEW_MODE
   : createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
 export const BUCKET = 'listing-media';
-export const mediaUrl = (path) => (path ? `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path.split('/').map(encodeURIComponent).join('/')}` : '');
+// A real listing's stored photo path is always a plain storage key (e.g. "ownerId/uuid.jpg"), never an
+// absolute URL or a site-relative path, so this passthrough never changes production behaviour. It exists
+// so preview-mode sample data (src/previewSampleData.js) can point at real static images already shipped
+// under public/sample/ (e.g. "/sample/avocado-hass-real.jpg") without being rewritten into a (deliberately
+// broken, preview.invalid) Supabase storage URL.
+export const mediaUrl = (path) => {
+  if (!path) return '';
+  if (/^https?:\/\//.test(path) || path.startsWith('/')) return path;
+  return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path.split('/').map(encodeURIComponent).join('/')}`;
+};
 
 // Phone-based accounts: Supabase Auth needs an email, so each phone maps to a private address that is never emailed.
 export const phoneEmail = (phone) => `p${phone}@phone.shambasoko.app`;
