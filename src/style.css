@@ -338,54 +338,15 @@ textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:1
 .browse-redesign .chip[aria-pressed=true]{box-shadow:0 4px 12px -4px rgba(15,81,50,.6)}
 .browse-redesign #prec h3{font:800 16px "Bricolage Grotesque",system-ui,sans-serif;position:relative;padding-left:14px;margin:14px 0 10px}
 .browse-redesign #prec h3::before{content:"";position:absolute;left:0;top:3px;width:6px;height:16px;border-radius:3px;background:var(--sun)}
-/* 2026-12-02/03: uniform green card across Browse (reported: seller-product cards rendered dark/near-black,
-   clashing with the green Market-price rows above them -- the OS/browser's own forced-dark-mode pass was
-   inverting the plain white .card background used here; an explicit color fixes that for every device). Then
-   (2026-12-03, "make all Browse cards uniform in size"): fixed to a 2-column grid, square images instead of the
-   taller 4:3 crop used elsewhere, and tightened padding/fonts/button height so the feed reads as compact, equal-
-   size cards top to bottom, instead of mixing a full-width list row with larger grid cards. Restyles cardHtml()'s
-   product card -- same unchanged markup/content/images/buttons/data-a bindings -- to the same green background +
-   white text as the market-price cards below, scoped to .browse-redesign .grid .card only, so Stores/Cart/Admin
-   product cards (same cardHtml()) keep today's plain white-card look and 4:3 image untouched. */
-.browse-redesign .grid{grid-template-columns:repeat(2,1fr);gap:12px}
-.browse-redesign .grid .card{position:relative;height:100%;border-radius:14px;border-color:transparent;box-shadow:0 10px 26px -16px rgba(10,30,20,.3);padding:10px 10px 12px;gap:4px;transition:transform .15s,box-shadow .15s;background:var(--g);color:#fff}
+.browse-redesign .grid{gap:14px}
+.browse-redesign .grid .card{border-radius:18px;border-color:transparent;box-shadow:0 10px 26px -16px rgba(10,30,20,.3);padding:12px 12px 14px;gap:4px;transition:transform .15s,box-shadow .15s}
 .browse-redesign .grid .card.feat{border:2px solid var(--sun)}
-/* Love heart (2026-12-03): same .heart component used elsewhere in the app (SAMPLE_STORES' sprod cards), placed
-   and sized to match .mkt-heart on the market-price cards exactly -- top:10px;right:10px, same font-size -- so
-   the Love button sits in the same spot on every Browse card. */
-.browse-redesign .grid .card .heart{position:absolute;top:10px;right:10px;font-size:18px;z-index:1}
-.browse-redesign .grid .card .pn{font-size:14px;color:#fff;margin-top:2px}
-.browse-redesign .grid .card .mut{color:#cfe3d7;font-size:12px}
-.browse-redesign .grid .card .price{font-size:15px;color:var(--sun)}
-.browse-redesign .grid .card .warn{color:var(--sun);font-size:11px}
-.browse-redesign .grid .card .lk{color:#e3f1e8;font-size:11px}
-.browse-redesign .grid .card .cvb{background:#0A3220}
-.browse-redesign .grid .card .cvb,.browse-redesign .grid .card .em{aspect-ratio:1/1}
-.browse-redesign .grid .card .btn{border-radius:999px;font-weight:800;margin-top:6px;min-height:34px;font-size:12.5px;background:var(--sun);color:#222}
-.browse-redesign .grid .card .btn.out{border-width:1.5px;background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
-.browse-redesign .grid .card .btn.out.on{background:var(--sun);color:#222;border-color:var(--sun)}
-.browse-redesign .grid .card .btn.wa.out{color:#fff;border-color:#25D366}
-.browse-redesign .grid .card .cvb,.browse-redesign .grid .card img{border-radius:10px}
+.browse-redesign .grid .card .pn{font-size:15px}
+.browse-redesign .grid .card .price{font-size:17px}
+.browse-redesign .grid .card .btn{border-radius:999px;font-weight:800;margin-top:8px}
+.browse-redesign .grid .card .btn.out{border-width:1.5px}
+.browse-redesign .grid .card .cvb,.browse-redesign .grid .card img{border-radius:12px}
 @media(hover:hover){.browse-redesign .grid .card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -16px rgba(10,30,20,.4)}}
-
-/* Recommended/market-price cards (marketPriceCardHtml() in main.js -- markup unchanged, same function also
-   reused as-is by the shared-link landing page in social.js outside Browse). recommendedHtml() adds an extra
-   .mkt-grid wrapper class used only on this screen, so this block never touches the shared-link page's own
-   full-width .mkt-list layout. Lays these cards out in the exact same fixed 2-column grid, square-image size and
-   padding/radius/button height as the product cards above, so every Browse card -- market-price and seller
-   listing alike -- is the same compact size; mktlike/mktfollow/mktshare bindings and all data shown stay exactly
-   as before. */
-.browse-redesign .mkt-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:0 0 10px}
-.browse-redesign .mkt-grid .mkt-row{display:flex;flex-direction:column;gap:4px;background:var(--g);border-radius:14px;padding:10px 10px 12px;box-shadow:0 10px 26px -16px rgba(10,30,20,.3);transition:transform .15s,box-shadow .15s}
-.browse-redesign .mkt-grid .mkt-ph{width:100%;height:auto;aspect-ratio:1/1;border-radius:10px}
-.browse-redesign .mkt-grid .mkt-info{padding-right:0}
-.browse-redesign .mkt-grid .mkt-name{font-size:14px;margin-top:2px}
-.browse-redesign .mkt-grid .mkt-price{font-size:15px}
-.browse-redesign .mkt-grid .mkt-loc,.browse-redesign .mkt-grid .mkt-upd{font-size:11px}
-.browse-redesign .mkt-grid .mkt-actions{gap:6px;margin-top:6px;flex-wrap:wrap}
-.browse-redesign .mkt-grid .mkt-actions button:last-child{flex-basis:100%}
-.browse-redesign .mkt-grid .mkt-actions button{min-height:34px;font-size:11.5px;border-radius:999px}
-@media(hover:hover){.browse-redesign .mkt-grid .mkt-row:hover{transform:translateY(-2px);box-shadow:0 16px 32px -16px rgba(10,30,20,.4)}}
 
 /* ------------------------------------------------------------------ Full redesign (full-redesign branch)
    Extends the same card treatment to Stores (already a real, already Supabase-backed screen -- V.stores markup
