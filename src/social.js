@@ -10,14 +10,18 @@ export function createSocial(c) {
   const { S, t, esc, KES, sb, toast, rpc, guarded, VF, mediaUrl, dlgOpen, fT } = c;
   S.so = { posts: [], ch: [], f: 'draft', lang: {}, ed: {}, url: {} };
   S.rid = null;
-  const RX = /^\/(p|shop)\/([A-Za-z0-9-]{1,40})\/?$/, rq = new URLSearchParams(location.search).get('r');
+  // 'm' (market-price board, see src/marketPrices.js and the mkt* card/actions in main.js) added to the
+  // existing 'p' (listing) / 'shop' (seller) share-link routes below -- same route shape, same fallback-via-
+  // ?r= mechanism, nothing about the existing two routes changed.
+  const RX = /^\/(p|shop|m)\/([A-Za-z0-9-]{1,40})\/?$/, rq = new URLSearchParams(location.search).get('r');
   const RT = location.pathname.match(RX) || (rq && ('/' + rq).match(RX)); // ?r= is the share page's fallback link
-  if (RT) { S.tab = RT[1] == 'p' ? 'item' : 'shopv'; S.rid = RT[2]; }
+  if (RT) { S.tab = RT[1] == 'p' ? 'item' : RT[1] == 'shop' ? 'shopv' : 'mitem'; S.rid = RT[2]; }
 
   // ------------------------------------------------------------ public sharing
   const base = () => (/shambasoko\.store$/.test(location.hostname) ? 'https://www.shambasoko.store' : location.origin);
   const itemUrl = (id) => base() + '/p/' + id;
   const shopUrl = (owner) => base() + '/shop/' + owner;
+  const marketItemUrl = (id) => base() + '/m/' + id;
   async function copyText(s, okMsg) {
     try { await navigator.clipboard.writeText(s); toast(okMsg || t('shCopied')); return true; } catch (e) { /* clipboard unavailable */ }
     dlgOpen(`<h2>${t('shCopyH')}</h2><textarea class="socopy" readonly rows="4">${esc(s)}</textarea><p class="mut">${t('shLinkN')}</p>`);
@@ -33,8 +37,8 @@ export function createSocial(c) {
   // Keep the address bar in step with the page, so links can be copied from it too.
   function syncUrl(adm) {
     if (adm) return;
-    const want = S.tab == 'item' ? '/p/' + S.rid : S.tab == 'shopv' ? '/shop/' + S.rid : '/';
-    if (location.pathname != want && (want != '/' || /^\/(p|shop)\//.test(location.pathname))) history.replaceState(null, '', want);
+    const want = S.tab == 'item' ? '/p/' + S.rid : S.tab == 'shopv' ? '/shop/' + S.rid : S.tab == 'mitem' ? '/m/' + S.rid : '/';
+    if (location.pathname != want && (want != '/' || /^\/(p|shop|m)\//.test(location.pathname))) history.replaceState(null, '', want);
   }
   const seeMore = () => `<button class="btn out" data-a="home">${t('shMore')}</button>`;
   function itemView() {
@@ -42,6 +46,15 @@ export function createSocial(c) {
     const p = S.listings.find((x) => String(x.id) == S.rid && !x.hidden);
     if (!p) return `<h2>${t('shItemH')}</h2><div class="card"><p>${t('shGone')}</p></div>${seeMore()}`;
     return `<h2>${esc(p.n)}</h2><div class="grid soone">${c.cardHtml(p)}</div><button class="btn out" data-a="shopv" data-id="${p.owner}">🏪 ${t('shShopAll')}</button>${seeMore()}`;
+  }
+  // Shared link landing page for a single vegetable market-price card (see c.getMarketPrices/c.marketPriceCardHtml,
+  // wired in from main.js). Mirrors itemView() above exactly, just against the market-price list instead of
+  // S.listings -- including the same "gone" message when the id can't be found (e.g. a link shared from this
+  // preview build's illustrative sample data, opened against a build where that same sample id isn't present).
+  function marketItemView() {
+    const m = (c.getMarketPrices(c.PREVIEW_MODE) || []).find((x) => String(x.id) == S.rid);
+    if (!m) return `<h2>${t('shItemH')}</h2><div class="card"><p>${t('shGone')}</p></div>${seeMore()}`;
+    return `<h2>${esc(m.vegetable)}</h2><div class="mkt-list soone">${c.marketPriceCardHtml(m)}</div>${seeMore()}`;
   }
   function shopView() {
     if (!S.loaded) return '<p class="mut">…</p>';
@@ -243,5 +256,5 @@ ${list.length ? list.map(postCard).join('') : `<p class="mut">${t('soNone')}</p>
     if (el.dataset && el.dataset.sourl) S.so.url[el.dataset.sourl] = el.value;
   });
 
-  return { loadAdmin, adminSection, itemView, shopView, shopButton, syncUrl, after, actions: A };
+  return { loadAdmin, adminSection, itemView, shopView, marketItemView, marketItemUrl, shareLink, copyText, shopButton, syncUrl, after, actions: A };
 }

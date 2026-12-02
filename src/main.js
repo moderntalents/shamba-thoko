@@ -219,10 +219,18 @@ function fill() {
 // illustrative sample prices in this development preview. Fruits, grains and farm inputs are out of scope for
 // now but the row shape already carries a `category` field so widening this later needs no redesign.
 const fD = (iso) => new Date(iso).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' });
-const marketPriceCardHtml = (m) => `<div class="card mkt-card"><div class="badge-mkt">${t('mktPrice')}</div>${m.photo ? `<img class="mkt-img" src="${esc(m.photo)}" loading="lazy" alt="${esc(m.vegetable)}">` : `<div class="em" aria-hidden="true">${m.emoji || '🥬'}</div>`}<div class="pn">${esc(m.vegetable)}</div><div class="mut">📍 ${esc(m.market)}, ${esc(m.town)}</div><div class="price">${KES(m.price)} <span class="mut">/ ${esc(m.unit)}</span></div><div class="mut">${t('mktUpdated')} ${fD(m.updated_at)}</div>${PREVIEW_MODE ? `<span class="badge-preview">${t('mktSample')}</span>` : ''}</div>`;
+// List-row layout (not the grid cards used elsewhere) per the approved visual reference: square photo on the
+// left, details on the right, a heart/like icon per card, and Follow + Share for the market/source below the
+// details. mktLikes()/mktFollows()/mktKey() are defined further down (next to A.mktlike/A.mktfollow) but
+// already exist by the time this function is ever called, since the whole module finishes loading before the
+// first render().
+const marketPriceCardHtml = (m) => {
+  const liked = mktLikes().has(m.id), key = mktKey(m), following = mktFollows().has(key);
+  return `<div class="mkt-row"><button class="mkt-heart" data-a="mktlike" data-id="${m.id}" aria-pressed="${liked}" aria-label="${liked ? t('mktFollowing') : t('mktFollow')} ${esc(m.vegetable)}">${liked ? '❤️' : '🤍'}</button><div class="mkt-ph">${m.photo ? `<img src="${esc(m.photo)}" loading="lazy" alt="${esc(m.vegetable)}">` : `<div class="em" aria-hidden="true">${m.emoji || '🥬'}</div>`}</div><div class="mkt-info"><div class="mkt-name">${esc(m.vegetable)}</div><span class="badge-mkt">${t('mktPrice')}</span><div class="mkt-loc">📍 ${esc(m.market)}, ${esc(m.town)}</div><div class="mkt-price">${KES(m.price)} <span class="mkt-unit">/ ${esc(m.unit)}</span></div><div class="mkt-upd">${t('mktUpdated')} ${fD(m.updated_at)}</div>${PREVIEW_MODE ? `<span class="badge-preview">${t('mktSample')}</span>` : ''}<div class="mkt-actions"><button class="${following ? 'on' : ''}" data-a="mktfollow" data-key="${esc(key)}">${following ? '✓ ' + t('mktFollowing') : t('mktFollow')}</button><button data-a="mktshare" data-id="${m.id}">↗ ${t('shShare')}</button></div></div></div>`;
+};
 const recommendedHtml = () => {
   const l = getMarketPrices(PREVIEW_MODE).filter((m) => m.category == 'vegetable');
-  return l.length ? `<h3>${esc(t('recFor'))}</h3><div class="grid">${l.map(marketPriceCardHtml).join('')}</div>` : '';
+  return l.length ? `<h3>${esc(t('recFor'))}</h3><div class="mkt-list">${l.map(marketPriceCardHtml).join('')}</div>` : '';
 };
 const opts = (a, sel, fn) => a.map((x) => `<option value="${esc(x)}" ${x == sel ? 'selected' : ''}>${fn ? fn(x) : esc(x)}</option>`).join('');
 
@@ -557,10 +565,42 @@ const GR = createGrow({ S, t, esc, KES, sb, toast, rpc, guarded, VF, V, fT: fTx,
 V.grow = () => GR.view();
 Object.assign(A, GR.actions);
 // ------------------------------------------------------------------ sharing links and admin social media
-const SO = createSocial({ S, t, esc, KES, sb, toast, rpc, guarded, VF, mediaUrl, dlgOpen, fT: fTx, TX, cardHtml: (p) => cardHtml(p), render: () => render() });
+const SO = createSocial({ S, t, esc, KES, sb, toast, rpc, guarded, VF, mediaUrl, dlgOpen, fT: fTx, TX, cardHtml: (p) => cardHtml(p), marketPriceCardHtml: (m) => marketPriceCardHtml(m), getMarketPrices, PREVIEW_MODE, render: () => render() });
 V.item = () => SO.itemView();
 V.shopv = () => SO.shopView();
+V.mitem = () => SO.marketItemView();
 Object.assign(A, SO.actions);
+// ------------------------------------------------------------------ vegetable market-price board interactions
+// (see src/marketPrices.js and marketPriceCardHtml() above). Love/Follow are preview-only, in-memory state --
+// exactly the same not-a-real-backend pattern already used for SAMPLE_STORES' sampleFollows()/sampleFavs()
+// further down this file -- kept in their own Sets so they can never be confused with the real, Supabase-backed
+// favourites/follow system elsewhere in the app. Share opens a small menu covering WhatsApp, Facebook and X via
+// their own web share links, Instagram/TikTok via copy-link (neither platform has a public web share-intent
+// URL), a native-share-sheet option where the browser supports it, and copy-link always -- every option shares
+// the same /m/<id> deep link (SO.marketItemUrl), which SO's router + V.mitem/marketItemView() resolve back to
+// this exact card.
+const mktLikes = () => (S.mktLikes || (S.mktLikes = new Set()));
+const mktFollows = () => (S.mktFollows || (S.mktFollows = new Set()));
+const mktKey = (m) => m.market + '|' + m.town;
+const mktById = (id) => getMarketPrices(PREVIEW_MODE).find((x) => x.id == id);
+A.mktlike = (d) => { const s = mktLikes(); s.has(d.id) ? s.delete(d.id) : s.add(d.id); render(); };
+A.mktfollow = (d) => { const s = mktFollows(); s.has(d.key) ? s.delete(d.key) : s.add(d.key); render(); };
+A.mktshare = (d) => {
+  const m = mktById(d.id); if (!m) return;
+  const url = SO.marketItemUrl(m.id), text = `${m.vegetable}: ${KES(m.price)} / ${m.unit} at ${m.market}, ${m.town} on Shamba Soko`;
+  const row = (label, href) => `<a class="btn out" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${href}" target="_blank" rel="noopener">${esc(label)}</a>`;
+  dlgOpen(`<h2>${t('mktShareH')}</h2><p class="mut">${esc(m.vegetable)} · ${esc(m.market)}, ${esc(m.town)}</p>
+${typeof navigator !== 'undefined' && navigator.share ? `<button class="btn sun" data-a="mktsharenative" data-id="${m.id}">↗ ${t('shShare')}</button>` : ''}
+${row('💬 WhatsApp', 'https://wa.me/?text=' + encodeURIComponent(text + ' ' + url))}
+${row('📘 Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url))}
+${row('✕ X', 'https://twitter.com/intent/tweet?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text))}
+<button class="btn out" data-a="mktcopy" data-id="${m.id}">📸 Instagram (${t('mktCopy')})</button>
+<button class="btn out" data-a="mktcopy" data-id="${m.id}">🎵 TikTok (${t('mktCopy')})</button>
+<button class="btn" data-a="mktcopy" data-id="${m.id}">🔗 ${t('mktCopy')}</button>
+<p class="mut">${t('mktShareN')}</p>`);
+};
+A.mktsharenative = (d) => { const m = mktById(d.id); if (m) SO.shareLink(m.vegetable, `${m.vegetable}: ${KES(m.price)} / ${m.unit} at ${m.market}, ${m.town} on Shamba Soko`, SO.marketItemUrl(m.id)); };
+A.mktcopy = (d) => { const m = mktById(d.id); if (m) SO.copyText(SO.marketItemUrl(m.id)); $('#dlg').close(); };
 // ------------------------------------------------------------------ riders and deliveries
 const RD = createRiders({ S, t, esc, KES, sb, toast, rpc, guarded, errMsg, VF, V, opts, COUNTIES, dlgOpen, fT: fTx, render: () => render() });
 V.rides = () => RD.dash();
