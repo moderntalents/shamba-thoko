@@ -348,8 +348,12 @@ textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:1
    white text as the market-price cards below, scoped to .browse-redesign .grid .card only, so Stores/Cart/Admin
    product cards (same cardHtml()) keep today's plain white-card look and 4:3 image untouched. */
 .browse-redesign .grid{grid-template-columns:repeat(2,1fr);gap:12px}
-.browse-redesign .grid .card{height:100%;border-radius:14px;border-color:transparent;box-shadow:0 10px 26px -16px rgba(10,30,20,.3);padding:10px 10px 12px;gap:4px;transition:transform .15s,box-shadow .15s;background:var(--g);color:#fff}
+.browse-redesign .grid .card{position:relative;height:100%;border-radius:14px;border-color:transparent;box-shadow:0 10px 26px -16px rgba(10,30,20,.3);padding:10px 10px 12px;gap:4px;transition:transform .15s,box-shadow .15s;background:var(--g);color:#fff}
 .browse-redesign .grid .card.feat{border:2px solid var(--sun)}
+/* Love heart (2026-12-03): same .heart component used elsewhere in the app (SAMPLE_STORES' sprod cards), placed
+   and sized to match .mkt-heart on the market-price cards exactly -- top:10px;right:10px, same font-size -- so
+   the Love button sits in the same spot on every Browse card. */
+.browse-redesign .grid .card .heart{position:absolute;top:10px;right:10px;font-size:18px;z-index:1}
 .browse-redesign .grid .card .pn{font-size:14px;color:#fff;margin-top:2px}
 .browse-redesign .grid .card .mut{color:#cfe3d7;font-size:12px}
 .browse-redesign .grid .card .price{font-size:15px;color:var(--sun)}
@@ -359,6 +363,7 @@ textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:1
 .browse-redesign .grid .card .cvb,.browse-redesign .grid .card .em{aspect-ratio:1/1}
 .browse-redesign .grid .card .btn{border-radius:999px;font-weight:800;margin-top:6px;min-height:34px;font-size:12.5px;background:var(--sun);color:#222}
 .browse-redesign .grid .card .btn.out{border-width:1.5px;background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.browse-redesign .grid .card .btn.out.on{background:var(--sun);color:#222;border-color:var(--sun)}
 .browse-redesign .grid .card .btn.wa.out{color:#fff;border-color:#25D366}
 .browse-redesign .grid .card .cvb,.browse-redesign .grid .card img{border-radius:10px}
 @media(hover:hover){.browse-redesign .grid .card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -16px rgba(10,30,20,.4)}}
@@ -377,7 +382,8 @@ textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:1
 .browse-redesign .mkt-grid .mkt-name{font-size:14px;margin-top:2px}
 .browse-redesign .mkt-grid .mkt-price{font-size:15px}
 .browse-redesign .mkt-grid .mkt-loc,.browse-redesign .mkt-grid .mkt-upd{font-size:11px}
-.browse-redesign .mkt-grid .mkt-actions{gap:6px;margin-top:6px}
+.browse-redesign .mkt-grid .mkt-actions{gap:6px;margin-top:6px;flex-wrap:wrap}
+.browse-redesign .mkt-grid .mkt-actions button:last-child{flex-basis:100%}
 .browse-redesign .mkt-grid .mkt-actions button{min-height:34px;font-size:11.5px;border-radius:999px}
 @media(hover:hover){.browse-redesign .mkt-grid .mkt-row:hover{transform:translateY(-2px);box-shadow:0 16px 32px -16px rgba(10,30,20,.4)}}
 

@@ -199,7 +199,14 @@ const mediaOf = (p) => {
   const c = l.find((x) => x.id == p.cv) || l[0];
   return `<button class="cvb" data-a="photos" data-id="${p.id}" aria-label="${esc(p.n)}: ${l.length} photo${l.length > 1 ? 's' : ''}"><img src="${esc(c.u)}" loading="lazy" alt="${esc(p.n)}, ${ptg(p)}"><span class="tag">${ptg(p)}</span>${l.length > 1 ? `<span class="cnt">📷 ${l.length}</span>` : ''}</button>`;
 };
-const cardHtml = (p) => `<div class="card${GR.isFeatured(p.id) ? ' feat' : ''}">${GR.isFeatured(p.id) ? `<div class="ftag">${t('gFeatured')}</div>` : ''}${mediaOf(p)}<div class="pn">${esc(p.n)}</div><div class="mut"><button class="lk sl" data-a="sinfo" data-id="${p.id}">${esc(p.s)}</button>${VF.badge(p.owner)}</div><div class="mut">📍 ${esc(p.y)}</div><div class="mut">${p.owner && S.user && p.owner == S.user.id ? t('yours') : t('dlist')}</div>${p.chem ? `<div class="warn">⚠ ${t('chem')}</div>` : ''}<div class="price">${KES(p.p)} <span class="mut">/ ${esc(p.u)}</span></div>${p.vu ? `<button class="btn out" data-a="video" data-id="${p.id}">▶ ${t('vid')}</button>` : ''}<button class="btn" data-a="add" data-id="${p.id}">${t('add')}</button><button class="btn out" data-a="contact" data-id="${p.id}">📞 ${t('contact')}</button>${VF.waBtn(p.owner, p.n)}<button class="btn out" data-a="share" data-id="${p.id}">↗ ${t('shShare')}</button><button class="lk" data-a="report" data-id="${p.id}">${t('rep')}</button></div>`;
+// cardHtml (2026-12-03): added the Love heart + Follow-seller button for parity with the market-price cards'
+// Love/Follow/Share -- prodFavs()/sellerFollows()/A.prodfav/A.sellerfollow are defined further down next to
+// mktLikes()/mktFollows() (same already-existing, preview-only, in-memory, not-a-real-backend pattern; no schema
+// or backend change), but already exist by the time this function is ever called. Follow is hidden on your own
+// listing (owner == you), same as the existing "yours"/"dlist" distinction just below it -- you can't follow
+// yourself. Every other existing button (Video, Add, Contact, WhatsApp, Share, Report) is unchanged.
+const cardHtml = (p) => { const fav = prodFavs().has(p.id), following = p.owner && sellerFollows().has(p.owner), mine = p.owner && S.user && p.owner == S.user.id;
+  return `<div class="card${GR.isFeatured(p.id) ? ' feat' : ''}"><button class="heart" data-a="prodfav" data-id="${p.id}" aria-pressed="${fav}" aria-label="${fav ? t('mktFollowing') : t('mktFollow')} ${esc(p.n)}">${fav ? '❤️' : '🤍'}</button>${GR.isFeatured(p.id) ? `<div class="ftag">${t('gFeatured')}</div>` : ''}${mediaOf(p)}<div class="pn">${esc(p.n)}</div><div class="mut"><button class="lk sl" data-a="sinfo" data-id="${p.id}">${esc(p.s)}</button>${VF.badge(p.owner)}</div><div class="mut">📍 ${esc(p.y)}</div><div class="mut">${mine ? t('yours') : t('dlist')}</div>${p.chem ? `<div class="warn">⚠ ${t('chem')}</div>` : ''}<div class="price">${KES(p.p)} <span class="mut">/ ${esc(p.u)}</span></div>${p.owner && !mine ? `<button class="btn out${following ? ' on' : ''}" data-a="sellerfollow" data-id="${p.owner}">${following ? '✓ ' + t('mktFollowing') : t('mktFollow')}</button>` : ''}${p.vu ? `<button class="btn out" data-a="video" data-id="${p.id}">▶ ${t('vid')}</button>` : ''}<button class="btn" data-a="add" data-id="${p.id}">${t('add')}</button><button class="btn out" data-a="contact" data-id="${p.id}">📞 ${t('contact')}</button>${VF.waBtn(p.owner, p.n)}<button class="btn out" data-a="share" data-id="${p.id}">↗ ${t('shShare')}</button><button class="lk" data-a="report" data-id="${p.id}">${t('rep')}</button></div>`; };
 const gal = (p, i) => {
   const l = p.prev || p.ph, c = l[i], pt = t('pts');
   return `<div class="gv"><h2>${esc(p.n)}</h2><img class="main" src="${esc(c.u)}" alt="${esc(p.n)}, photo ${i + 1} of ${l.length}, ${ptg(p)}"><div class="mut" style="margin:6px 0"><b>${ptg(p)}</b> · ${pt[c.k] || ''} · ${i + 1}/${l.length}</div><div class="th">${l.map((x, j) => `<button data-a="gal" data-i="${j}" aria-current="${j == i}" aria-label="Photo ${j + 1}"><img src="${esc(x.u)}" alt="" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div><div class="note">${t('unv')}</div>${p.prev ? '' : `<label class="f" for="rr">${t('rwhy')}</label><select id="rr">${t('rs').map((x, j) => `<option value="${j}">${x}</option>`).join('')}</select><button class="btn out" data-a="rphoto" data-i="${i}">${t('rph')}</button>`}</div>`;
@@ -236,7 +243,11 @@ const fD = (iso) => new Date(iso).toLocaleDateString('en-KE', { day: 'numeric', 
 // first render().
 const marketPriceCardHtml = (m) => {
   const liked = mktLikes().has(m.id), key = mktKey(m), following = mktFollows().has(key);
-  return `<div class="mkt-row"><button class="mkt-heart" data-a="mktlike" data-id="${m.id}" aria-pressed="${liked}" aria-label="${liked ? t('mktFollowing') : t('mktFollow')} ${esc(m.vegetable)}">${liked ? '❤️' : '🤍'}</button><div class="mkt-ph">${m.photo ? `<img src="${esc(m.photo)}" loading="lazy" alt="${esc(m.vegetable)}">` : `<div class="em" aria-hidden="true">${m.emoji || '🥬'}</div>`}</div><div class="mkt-info"><div class="mkt-name">${esc(m.vegetable)}</div><span class="badge-mkt">${t('mktPrice')}</span><div class="mkt-loc">📍 ${esc(m.market)}, ${esc(m.town)}</div><div class="mkt-price">${KES(m.price)} <span class="mkt-unit">/ ${esc(m.unit)}</span></div><div class="mkt-upd">${t('mktUpdated')} ${fD(m.updated_at)}</div>${PREVIEW_MODE ? `<span class="badge-preview">${t('mktSample')}</span>` : ''}<div class="mkt-actions"><button class="${following ? 'on' : ''}" data-a="mktfollow" data-key="${esc(key)}">${following ? '✓ ' + t('mktFollowing') : t('mktFollow')}</button><button data-a="mktshare" data-id="${m.id}">↗ ${t('shShare')}</button></div></div></div>`;
+  // mkt-actions (2026-12-03): added "Find sellers" as the 4th button, for parity with the product cards' Add
+  // button -- market-price entries aren't real listings (no seller/product record behind them), so instead of a
+  // literal, non-functional "Add to cart" this searches Browse's real seller listings for the vegetable (see
+  // A.findveg above). Follow/Share/Love are unchanged.
+  return `<div class="mkt-row"><button class="mkt-heart" data-a="mktlike" data-id="${m.id}" aria-pressed="${liked}" aria-label="${liked ? t('mktFollowing') : t('mktFollow')} ${esc(m.vegetable)}">${liked ? '❤️' : '🤍'}</button><div class="mkt-ph">${m.photo ? `<img src="${esc(m.photo)}" loading="lazy" alt="${esc(m.vegetable)}">` : `<div class="em" aria-hidden="true">${m.emoji || '🥬'}</div>`}</div><div class="mkt-info"><div class="mkt-name">${esc(m.vegetable)}</div><span class="badge-mkt">${t('mktPrice')}</span><div class="mkt-loc">📍 ${esc(m.market)}, ${esc(m.town)}</div><div class="mkt-price">${KES(m.price)} <span class="mkt-unit">/ ${esc(m.unit)}</span></div><div class="mkt-upd">${t('mktUpdated')} ${fD(m.updated_at)}</div>${PREVIEW_MODE ? `<span class="badge-preview">${t('mktSample')}</span>` : ''}<div class="mkt-actions"><button class="${following ? 'on' : ''}" data-a="mktfollow" data-key="${esc(key)}">${following ? '✓ ' + t('mktFollowing') : t('mktFollow')}</button><button data-a="mktshare" data-id="${m.id}">↗ ${t('shShare')}</button><button data-a="findveg" data-v="${esc(m.vegetable)}">🔎 ${t('mktFind')}</button></div></div></div>`;
 };
 const recommendedHtml = () => {
   const l = getMarketPrices(PREVIEW_MODE).filter((m) => m.category == 'vegetable');
@@ -403,7 +414,8 @@ const A = {
   dm: (d) => { S.dm = d.v; render(); },
   crop: (d) => { S.crop = d.v; S.sym = null; render(); },
   sym: (d) => { S.sym = +d.v; render(); },
-  find: () => { const s = DOC[S.crop][S.sym]; S.cat = s[3]; S.q = s[4]; S.cty = 'All'; S.tab = 'shop'; render(); scrollTo(0, 0); },
+  // find() targets 'browse' now (fixed 2026-12-02 redesign) -- see gopen/gshop in grow.js for why.
+  find: () => { const s = DOC[S.crop][S.sym]; S.cat = s[3]; S.q = s[4]; S.cty = 'All'; S.tab = 'browse'; render(); scrollTo(0, 0); },
   lang: () => { menu(false); S.lang = S.lang == 'en' ? 'sw' : 'en'; save(); render(); },
   info: () => { menu(false); dlgOpen(LEGAL); },
   menu: () => menu(),
@@ -510,7 +522,8 @@ const A = {
     dlgOpen(`<h2>${t('ctH')}</h2><div class="pn">${esc(o.sn)}</div>${r.data ? callB(r.data.phone) : `<p class="mut">${t('o_nocontact')}</p>`}${VF.waBtn(o.sl)}<div class="note">${t('ctTip')}</div>`);
   }),
   sinfo: (d) => { const p = findL(d.id); if (!p) return; const n = all().filter((x) => x.owner == p.owner).length; dlgOpen(`<h2>${esc(p.s)}${VF.badge(p.owner)}</h2><div class="mut">📍 ${esc(p.y)} · ${n} ${t(n == 1 ? 'sListing' : 'sListings')}</div>${VF.badge(p.owner) ? `<p class="mut">${t('vBadge')}</p>` : ''}<button class="btn" data-a="contact" data-id="${p.id}">📞 ${t('contact')}</button>${VF.waBtn(p.owner, p.n, '')}<button class="btn out" data-a="sshop" data-id="${p.id}">${t('sSee')}</button><button class="btn out" data-a="rprofile" data-id="${p.id}">${t('sProfile')}</button>`); },
-  sshop: (d) => { const p = findL(d.id); if (!p) return; $('#dlg').close(); S.q = p.s; S.cat = 'all'; S.cty = 'All'; S.tab = 'shop'; render(); scrollTo(0, 0); },
+  // sshop() targets 'browse' now (fixed 2026-12-02 redesign) -- see gopen/gshop in grow.js for why.
+  sshop: (d) => { const p = findL(d.id); if (!p) return; $('#dlg').close(); S.q = p.s; S.cat = 'all'; S.cty = 'All'; S.tab = 'browse'; render(); scrollTo(0, 0); },
   // Phase C: opens the real seller's Store profile (realStoreHtml(), defined further down with SAMPLE_STORES).
   // Purely additive -- sshop above is untouched/unchanged from before Phase C. This is a new, separate button
   // (data-a="rprofile") placed alongside the existing "sSee" button in the sinfo dialog and the "All Stores"
@@ -605,6 +618,22 @@ const mktKey = (m) => m.market + '|' + m.town;
 const mktById = (id) => getMarketPrices(PREVIEW_MODE).find((x) => x.id == id);
 A.mktlike = (d) => { const s = mktLikes(); s.has(d.id) ? s.delete(d.id) : s.add(d.id); render(); };
 A.mktfollow = (d) => { const s = mktFollows(); s.has(d.key) ? s.delete(d.key) : s.add(d.key); render(); };
+// prodFavs/sellerFollows (2026-12-03): Love + Follow for Browse's seller-product cards (cardHtml() above), added
+// for button parity with the market-price cards -- the exact same preview-only, in-memory, not-a-real-backend
+// pattern as mktLikes()/mktFollows() just above (and SAMPLE_STORES' sampleFollows()/sampleFavs() further down),
+// kept in their own Sets so they're never confused with any real, Supabase-backed favourites/follow system (none
+// exists yet; that would be a separate, explicitly-approved backend proposal). Love favourites a listing by id;
+// Follow follows the listing's seller by owner id (real owner ids -- not a fabricated seller/follower count).
+const prodFavs = () => (S.prodFavs || (S.prodFavs = new Set()));
+const sellerFollows = () => (S.sellerFollows || (S.sellerFollows = new Set()));
+A.prodfav = (d) => { const s = prodFavs(); s.has(+d.id) ? s.delete(+d.id) : s.add(+d.id); render(); };
+A.sellerfollow = (d) => { const s = sellerFollows(); s.has(d.id) ? s.delete(d.id) : s.add(d.id); render(); };
+// findveg (2026-12-03): the "Find sellers" button on each market-price card -- jumps to Browse's product grid,
+// pre-filtered to that vegetable's name, using the exact same search the box at the top of Browse already does
+// (S.q + fill(), see V.browse/fill() above). Market-price entries aren't real listings (no seller, no product
+// record), so this searches real seller listings for the vegetable instead of pretending the price card itself
+// can be added to cart.
+A.findveg = (d) => { S.q = d.v; S.cat = 'all'; S.cty = 'All'; S.tab = 'browse'; render(); scrollTo(0, 0); };
 A.mktshare = (d) => {
   const m = mktById(d.id); if (!m) return;
   const url = SO.marketItemUrl(m.id), text = `${m.vegetable}: ${KES(m.price)} / ${m.unit} at ${m.market}, ${m.town} on Shamba Soko`;

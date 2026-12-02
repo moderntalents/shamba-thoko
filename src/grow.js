@@ -108,8 +108,11 @@ ${r.mpesa_code ? `<div class="mut">Check your M-Pesa statement: Paybill ${esc(S.
       S.busy = false; c.render();
     }),
     gcancel: (d) => guarded(async () => { if (!(await rpc('promo_cancel', { p_id: +d.id })).error) await loadMine(); S.busy = false; c.render(); }),
-    gopen: (d) => { const p = S.listings.find((x) => x.id == d.id); if (p) { S.q = p.n; S.cat = 'all'; S.cty = 'All'; S.tab = 'shop'; document.getElementById('dlg').open && document.getElementById('dlg').close(); c.render(); scrollTo(0, 0); } },
-    gshop: (d) => { S.q = d.v; S.cat = 'all'; S.cty = 'All'; S.tab = 'shop'; c.render(); scrollTo(0, 0); },
+    // gopen/gshop (fixed 2026-12-02 redesign): target 'browse' now, not 'shop' -- Home (shop) is the launcher
+    // screen post-redesign and no longer shows search results, so these would otherwise set S.q with nothing on
+    // screen to show it. Browse is where the search/filter grid actually lives now (see fill()/V.browse).
+    gopen: (d) => { const p = S.listings.find((x) => x.id == d.id); if (p) { S.q = p.n; S.cat = 'all'; S.cty = 'All'; S.tab = 'browse'; document.getElementById('dlg').open && document.getElementById('dlg').close(); c.render(); scrollTo(0, 0); } },
+    gshop: (d) => { S.q = d.v; S.cat = 'all'; S.cty = 'All'; S.tab = 'browse'; c.render(); scrollTo(0, 0); },
     gfilt: (d) => { S.pfilt = d.v; c.render(); },
     gadm: (d) => guarded(async () => {
       const r = S.preq.find((x) => x.id == d.id); if (!r) return;
