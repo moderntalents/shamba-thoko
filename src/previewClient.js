@@ -155,7 +155,7 @@ export function createPreviewClient() {
   const store = new Map();
   store.set('listings', PREVIEW_LISTINGS.map((r) => ({ ...r })));
   store.set('app_settings', PREVIEW_APP_SETTINGS.map((r) => ({ ...r })));
-  for (const t of ['profiles', 'orders', 'admins', 'reports', 'social_channels', 'social_posts', 'riders', 'deliveries', 'promo_requests', 'promo_services', 'seller_notifications', 'seller_verifications', 'verification_cases', 'verification_blocks', 'verification_audit', 'verification_purge_queue']) {
+  for (const t of ['profiles', 'orders', 'admins', 'reports', 'social_channels', 'social_posts', 'riders', 'deliveries', 'promo_requests', 'promo_services', 'seller_notifications', 'seller_verifications', 'verification_cases', 'verification_blocks', 'verification_audit', 'verification_purge_queue', 'engagements']) {
     if (!store.has(t)) store.set(t, []);
   }
 

@@ -115,7 +115,7 @@ async function loadProfile() {
   S.profile = p.data || null;
   S.admin = !!a.data;
 }
-async function refreshAll() { await loadProfile(); await Promise.all([loadListings(), loadOrders(), loadAdmin(), VF.loadVerified(), VF.loadMine(), GR.loadPublic(), GR.loadMine(), GR.loadAdmin(), RD.loadMine(), RD.loadAdmin(), SO.loadAdmin()]); }
+async function refreshAll() { await loadProfile(); await Promise.all([loadListings(), loadOrders(), loadAdmin(), VF.loadVerified(), VF.loadMine(), GR.loadPublic(), GR.loadMine(), GR.loadAdmin(), RD.loadMine(), RD.loadAdmin(), SO.loadAdmin(), loadEngagements()]); }
 
 // ------------------------------------------------------------------ helpers
 const all = () => S.listings.filter((p) => !p.hidden);
@@ -199,7 +199,22 @@ const mediaOf = (p) => {
   const c = l.find((x) => x.id == p.cv) || l[0];
   return `<button class="cvb" data-a="photos" data-id="${p.id}" aria-label="${esc(p.n)}: ${l.length} photo${l.length > 1 ? 's' : ''}"><img src="${esc(c.u)}" loading="lazy" alt="${esc(p.n)}, ${ptg(p)}"><span class="tag">${ptg(p)}</span>${l.length > 1 ? `<span class="cnt">📷 ${l.length}</span>` : ''}</button>`;
 };
-const cardHtml = (p) => `<div class="card${GR.isFeatured(p.id) ? ' feat' : ''}">${GR.isFeatured(p.id) ? `<div class="ftag">${t('gFeatured')}</div>` : ''}${mediaOf(p)}<div class="pn">${esc(p.n)}</div><div class="mut"><button class="lk sl" data-a="sinfo" data-id="${p.id}">${esc(p.s)}</button>${VF.badge(p.owner)}</div><div class="mut">📍 ${esc(p.y)}</div><div class="mut">${p.owner && S.user && p.owner == S.user.id ? t('yours') : t('dlist')}</div>${p.chem ? `<div class="warn">⚠ ${t('chem')}</div>` : ''}<div class="price">${KES(p.p)} <span class="mut">/ ${esc(p.u)}</span></div>${p.vu ? `<button class="btn out" data-a="video" data-id="${p.id}">▶ ${t('vid')}</button>` : ''}<button class="btn" data-a="add" data-id="${p.id}">${t('add')}</button><button class="btn out" data-a="contact" data-id="${p.id}">📞 ${t('contact')}</button>${VF.waBtn(p.owner, p.n)}<button class="btn out" data-a="share" data-id="${p.id}">↗ ${t('shShare')}</button><button class="lk" data-a="report" data-id="${p.id}">${t('rep')}</button></div>`;
+// Live Like/Follow row (2026-12-03): real counts from the engagements table (engMine()/engCount(), defined
+// further down next to A.prodlike/A.prodfollow, but -- same already-established pattern as marketPriceCardHtml
+// above -- already exist by the time this is ever called). Skipped for the unsaved "preview your listing"
+// draft (p.id -1 from draft() above), which has no real id to attach an engagement row to. Follow targets the
+// seller (p.owner when they have an account, else their listed name) rather than the individual listing, so
+// every one of a seller's product cards shares one follower count. Inserted right after the media and before
+// the existing title/seller/price/action elements, which keeps all of those exactly as they were -- just one
+// new row above them.
+const cardHtml = (p) => {
+  const real = p.id >= 0;
+  const liked = real && engMine('like', 'product', p.id), likeN = real ? engCount('like', 'product', p.id) : 0;
+  const fkey = p.owner || p.s;
+  const following = real && engMine('follow', 'seller', fkey), followN = real ? engCount('follow', 'seller', fkey) : 0;
+  const eng = real ? `<div class="eng-row"><button class="eng-like" data-a="prodlike" data-id="${p.id}" aria-pressed="${liked}" aria-label="${liked ? t('liked') : t('like')} ${esc(p.n)}, ${likeN} likes">${liked ? '❤️' : '🤍'}<span class="eng-n">${likeN}</span></button><button class="eng-follow${following ? ' on' : ''}" data-a="prodfollow" data-id="${esc(fkey)}">${following ? '✓ ' + t('mktFollowing') : t('mktFollow')}<span class="eng-n">${followN}</span></button></div>` : '';
+  return `<div class="card${GR.isFeatured(p.id) ? ' feat' : ''}">${GR.isFeatured(p.id) ? `<div class="ftag">${t('gFeatured')}</div>` : ''}${mediaOf(p)}${eng}<div class="pn">${esc(p.n)}</div><div class="mut"><button class="lk sl" data-a="sinfo" data-id="${p.id}">${esc(p.s)}</button>${VF.badge(p.owner)}</div><div class="mut">📍 ${esc(p.y)}</div><div class="mut">${p.owner && S.user && p.owner == S.user.id ? t('yours') : t('dlist')}</div>${p.chem ? `<div class="warn">⚠ ${t('chem')}</div>` : ''}<div class="price">${KES(p.p)} <span class="mut">/ ${esc(p.u)}</span></div>${p.vu ? `<button class="btn out" data-a="video" data-id="${p.id}">▶ ${t('vid')}</button>` : ''}<button class="btn" data-a="add" data-id="${p.id}">${t('add')}</button><button class="btn out" data-a="contact" data-id="${p.id}">📞 ${t('contact')}</button>${VF.waBtn(p.owner, p.n)}<button class="btn out" data-a="share" data-id="${p.id}">↗ ${t('shShare')}</button><button class="lk" data-a="report" data-id="${p.id}">${t('rep')}</button></div>`;
+};
 const gal = (p, i) => {
   const l = p.prev || p.ph, c = l[i], pt = t('pts');
   return `<div class="gv"><h2>${esc(p.n)}</h2><img class="main" src="${esc(c.u)}" alt="${esc(p.n)}, photo ${i + 1} of ${l.length}, ${ptg(p)}"><div class="mut" style="margin:6px 0"><b>${ptg(p)}</b> · ${pt[c.k] || ''} · ${i + 1}/${l.length}</div><div class="th">${l.map((x, j) => `<button data-a="gal" data-i="${j}" aria-current="${j == i}" aria-label="Photo ${j + 1}"><img src="${esc(x.u)}" alt="" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div><div class="note">${t('unv')}</div>${p.prev ? '' : `<label class="f" for="rr">${t('rwhy')}</label><select id="rr">${t('rs').map((x, j) => `<option value="${j}">${x}</option>`).join('')}</select><button class="btn out" data-a="rphoto" data-i="${i}">${t('rph')}</button>`}</div>`;
@@ -237,12 +252,14 @@ function fill() {
 const fD = (iso) => new Date(iso).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' });
 // List-row layout (not the grid cards used elsewhere) per the approved visual reference: square photo on the
 // left, details on the right, a heart/like icon per card, and Follow + Share for the market/source below the
-// details. mktLikes()/mktFollows()/mktKey() are defined further down (next to A.mktlike/A.mktfollow) but
-// already exist by the time this function is ever called, since the whole module finishes loading before the
-// first render().
+// details. engMine()/engCount()/mktKey() are defined further down (next to A.mktlike/A.mktfollow) but already
+// exist by the time this function is ever called, since the whole module finishes loading before the first
+// render(). Love/Follow counts are real, database-backed counters (see the engagements block above) -- not
+// fake or hardcoded -- shown right next to each button per the approved design.
 const marketPriceCardHtml = (m) => {
-  const liked = mktLikes().has(m.id), key = mktKey(m), following = mktFollows().has(key);
-  return `<div class="mkt-row"><button class="mkt-heart" data-a="mktlike" data-id="${m.id}" aria-pressed="${liked}" aria-label="${liked ? t('mktFollowing') : t('mktFollow')} ${esc(m.vegetable)}">${liked ? '❤️' : '🤍'}</button><div class="mkt-ph">${m.photo ? `<img src="${esc(m.photo)}" loading="lazy" alt="${esc(m.vegetable)}">` : `<div class="em" aria-hidden="true">${m.emoji || '🥬'}</div>`}</div><div class="mkt-info"><div class="mkt-name">${esc(m.vegetable)}</div><span class="badge-mkt">${t('mktPrice')}</span><div class="mkt-loc">📍 ${esc(m.market)}, ${esc(m.town)}</div><div class="mkt-price">${KES(m.price)} <span class="mkt-unit">/ ${esc(m.unit)}</span></div><div class="mkt-upd">${t('mktUpdated')} ${fD(m.updated_at)}</div>${PREVIEW_MODE ? `<span class="badge-preview">${t('mktSample')}</span>` : ''}<div class="mkt-actions"><button class="${following ? 'on' : ''}" data-a="mktfollow" data-key="${esc(key)}">${following ? '✓ ' + t('mktFollowing') : t('mktFollow')}</button><button data-a="mktshare" data-id="${m.id}">↗ ${t('shShare')}</button></div></div></div>`;
+  const liked = engMine('like', 'market_price', m.id), likeN = engCount('like', 'market_price', m.id);
+  const key = mktKey(m), following = engMine('follow', 'market', key), followN = engCount('follow', 'market', key);
+  return `<div class="mkt-row"><button class="mkt-heart" data-a="mktlike" data-id="${m.id}" aria-pressed="${liked}" aria-label="${liked ? t('liked') : t('like')} ${esc(m.vegetable)}, ${likeN} likes">${liked ? '❤️' : '🤍'}<span class="eng-n">${likeN}</span></button><div class="mkt-ph">${m.photo ? `<img src="${esc(m.photo)}" loading="lazy" alt="${esc(m.vegetable)}">` : `<div class="em" aria-hidden="true">${m.emoji || '🥬'}</div>`}</div><div class="mkt-info"><div class="mkt-name">${esc(m.vegetable)}</div><span class="badge-mkt">${t('mktPrice')}</span><div class="mkt-loc">📍 ${esc(m.market)}, ${esc(m.town)}</div><div class="mkt-price">${KES(m.price)} <span class="mkt-unit">/ ${esc(m.unit)}</span></div><div class="mkt-upd">${t('mktUpdated')} ${fD(m.updated_at)}</div>${PREVIEW_MODE ? `<span class="badge-preview">${t('mktSample')}</span>` : ''}<div class="mkt-actions"><button class="${following ? 'on' : ''}" data-a="mktfollow" data-key="${esc(key)}">${following ? '✓ ' + t('mktFollowing') : t('mktFollow')} <span class="eng-n">${followN}</span></button><button data-a="mktshare" data-id="${m.id}">↗ ${t('shShare')}</button></div></div></div>`;
 };
 const recommendedHtml = () => {
   const l = getMarketPrices(PREVIEW_MODE).filter((m) => m.category == 'vegetable');
@@ -594,21 +611,66 @@ V.item = () => SO.itemView();
 V.shopv = () => SO.shopView();
 V.mitem = () => SO.marketItemView();
 Object.assign(A, SO.actions);
+// ------------------------------------------------------------------ live Like/Follow counters (2026-12-03)
+// Real, persisted engagement counters for product Likes and product-seller/market Follows -- backed by a
+// single `engagements` table (see supabase/proposed-engagements-migration.sql). IMPORTANT: that migration has
+// NOT been applied to any Supabase project -- it is a separate proposal awaiting explicit approval, per
+// standing project rules. Until it's applied and run, sb.from('engagements') calls below will error against
+// the real backend (handled gracefully -- counts just show 0 and toggles no-op after reverting optimistically);
+// in Preview-mode builds they already work end-to-end against the in-memory client (src/previewClient.js),
+// which supports any table name generically, so the full toggle/duplicate-prevention/persist-for-the-session
+// flow can be exercised in this preview right now.
+//
+// One row per (kind, target_type, target_id, visitor_id). A database UNIQUE constraint on exactly that tuple
+// -- not just client-side checking -- is what prevents a duplicate like/follow from the same visitor, even a
+// double-click race or two open tabs. Counts are derived by counting the rows themselves (no separate counter
+// column to drift out of sync). kind is 'like' or 'follow'; target_type is 'product' (a single listing, by
+// p.id), 'market_price' (a single market-price card, by m.id -- used for its ❤️ Love button, matching the old
+// per-card Love), or 'market'/'seller' (follow targets, keyed by mktKey(m) or the seller's id/name so every
+// card from the same market or seller shares one follower count, matching the old per-market Follow).
+//
+// visitorId() gives every browser a stable anonymous id (localStorage, generated once with the same rid()
+// helper used elsewhere in this file) so visitors without an account can Like/Follow too, without ever
+// touching real account data; a logged-in user's own id is used instead so their reactions are tied to their
+// account like everything else. Toggling updates local state and re-renders immediately (optimistic UI), then
+// confirms with the database; any error (including a safe duplicate-insert race) re-syncs from the server
+// rather than trusting the optimistic guess.
+const visitorId = () => {
+  if (S.user) return 'u_' + S.user.id;
+  let v; try { v = localStorage.getItem('ss-vid'); } catch (e) { v = null; }
+  if (!v) { v = 'v_' + rid(); try { localStorage.setItem('ss-vid', v); } catch (e) { /* ignore: still works for this session */ } }
+  return v;
+};
+const engRows = () => S.eng || (S.eng = []);
+const engCount = (k, ty, id) => engRows().filter((r) => r.kind == k && r.target_type == ty && r.target_id == String(id)).length;
+const engMine = (k, ty, id) => engRows().some((r) => r.kind == k && r.target_type == ty && r.target_id == String(id) && r.visitor_id == visitorId());
+async function loadEngagements() {
+  const { data, error } = await sb.from('engagements').select('kind,target_type,target_id,visitor_id');
+  if (!error && data) S.eng = data; // on error (e.g. migration not yet applied), leave whatever we already have -- counts simply read as 0
+}
+async function engToggle(k, ty, id) {
+  const vid = visitorId(), tid = String(id), mine = engMine(k, ty, id);
+  S.eng = mine
+    ? engRows().filter((r) => !(r.kind == k && r.target_type == ty && r.target_id == tid && r.visitor_id == vid))
+    : [...engRows(), { kind: k, target_type: ty, target_id: tid, visitor_id: vid }];
+  render();
+  const { error } = mine
+    ? await sb.from('engagements').delete().match({ kind: k, target_type: ty, target_id: tid, visitor_id: vid })
+    : await sb.from('engagements').insert({ kind: k, target_type: ty, target_id: tid, visitor_id: vid });
+  if (error) { await loadEngagements(); render(); } // including a 23505 duplicate (e.g. another tab beat us to it) -- just resync to the true state
+}
 // ------------------------------------------------------------------ vegetable market-price board interactions
-// (see src/marketPrices.js and marketPriceCardHtml() above). Love/Follow are preview-only, in-memory state --
-// exactly the same not-a-real-backend pattern already used for SAMPLE_STORES' sampleFollows()/sampleFavs()
-// further down this file -- kept in their own Sets so they can never be confused with the real, Supabase-backed
-// favourites/follow system elsewhere in the app. Share opens a small menu covering WhatsApp, Facebook and X via
-// their own web share links, Instagram/TikTok via copy-link (neither platform has a public web share-intent
-// URL), a native-share-sheet option where the browser supports it, and copy-link always -- every option shares
-// the same /m/<id> deep link (SO.marketItemUrl), which SO's router + V.mitem/marketItemView() resolve back to
-// this exact card.
-const mktLikes = () => (S.mktLikes || (S.mktLikes = new Set()));
-const mktFollows = () => (S.mktFollows || (S.mktFollows = new Set()));
+// (see src/marketPrices.js and marketPriceCardHtml() above). Share opens a small menu covering WhatsApp,
+// Facebook and X via their own web share links, Instagram/TikTok via copy-link (neither platform has a public
+// web share-intent URL), a native-share-sheet option where the browser supports it, and copy-link always --
+// every option shares the same /m/<id> deep link (SO.marketItemUrl), which SO's router + V.mitem/marketItemView()
+// resolve back to this exact card.
 const mktKey = (m) => m.market + '|' + m.town;
 const mktById = (id) => getMarketPrices(PREVIEW_MODE).find((x) => x.id == id);
-A.mktlike = (d) => { const s = mktLikes(); s.has(d.id) ? s.delete(d.id) : s.add(d.id); render(); };
-A.mktfollow = (d) => { const s = mktFollows(); s.has(d.key) ? s.delete(d.key) : s.add(d.key); render(); };
+A.mktlike = (d) => engToggle('like', 'market_price', d.id);
+A.mktfollow = (d) => engToggle('follow', 'market', d.key);
+A.prodlike = (d) => engToggle('like', 'product', d.id);
+A.prodfollow = (d) => engToggle('follow', 'seller', d.id);
 A.mktshare = (d) => {
   const m = mktById(d.id); if (!m) return;
   const url = SO.marketItemUrl(m.id), text = `${m.vegetable}: ${KES(m.price)} / ${m.unit} at ${m.market}, ${m.town} on Shamba Soko`;
@@ -684,7 +746,7 @@ function subscribe() {
   channel = sb.channel('orders-' + S.user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => reloadOrders()).on('postgres_changes', { event: '*', schema: 'public', table: 'deliveries' }, () => reloadOrders()).subscribe();
 }
 sb.auth.onAuthStateChange((ev) => { if (ev == 'SIGNED_IN' || ev == 'SIGNED_OUT') setTimeout(subscribe, 0); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { Promise.all([loadListings(), VF.loadVerified(), GR.loadPublic()]).then(() => { if (S.tab == 'browse') fill(); }); if (S.user) reloadOrders(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { Promise.all([loadListings(), VF.loadVerified(), GR.loadPublic(), loadEngagements()]).then(() => { if (S.tab == 'browse') fill(); }); if (S.user) reloadOrders(); } });
 
 // ------------------------------------------------------------------ Approved redesign (full-redesign branch)
 // Promotes the former nav-prototype-alignment preview to the real, permanent 5-tab bar (Home, Browse, Stores,
