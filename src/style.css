@@ -301,3 +301,28 @@ textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:1
 .hero-search input:last-child,.hero-search select:last-child{margin-bottom:0}
 .cat-strip{margin-top:0}
 @media(max-width:560px){.hero-in{padding:18px 14px 14px}.hero-h{font-size:18px;max-width:230px}}
+
+/* ------------------------------------------------------------------ Shop-page redesign (shop-redesign branch)
+   Everything below is scoped under .shop-redesign (the Home/Shop tab only, see V.shop in main.js). This is
+   deliberately additive: none of the shared base rules above (.card, .btn, .chip, .grid, .pn, .price, header,
+   nav, etc.) are edited, so Browse, Stores, Cart, Account and Admin keep their exact current appearance.
+   Visual direction: bolder rounded cards, a stronger green/gold accent, pill-shaped buttons -- matching the
+   brighter green-and-yellow reference design, while every data-a/data-m binding, id and piece of real content
+   stays exactly as already rendered by V.shop/cardHtml. */
+.shop-redesign .hero{border-radius:22px;box-shadow:0 14px 34px -16px rgba(10,50,32,.55)}
+.shop-redesign .hero-h{font-size:22px;letter-spacing:-.01em}
+.shop-redesign .hero-search input,.shop-redesign .hero-search select{border-radius:999px;padding:0 16px;box-shadow:0 2px 8px -3px rgba(0,0,0,.25)}
+.shop-redesign .chips.cat-strip{gap:8px;padding-bottom:6px}
+.shop-redesign .chip{border-radius:999px;font-weight:700;border-width:1.5px;box-shadow:0 1px 4px -1px rgba(0,0,0,.08)}
+.shop-redesign .chip[aria-pressed=true]{box-shadow:0 4px 12px -4px rgba(15,81,50,.6)}
+.shop-redesign #prec h3{font:800 16px "Bricolage Grotesque",system-ui,sans-serif;position:relative;padding-left:14px;margin:14px 0 10px}
+.shop-redesign #prec h3::before{content:"";position:absolute;left:0;top:3px;width:6px;height:16px;border-radius:3px;background:var(--sun)}
+.shop-redesign .grid{gap:14px}
+.shop-redesign .grid .card{border-radius:18px;border-color:transparent;box-shadow:0 10px 26px -16px rgba(10,30,20,.3);padding:12px 12px 14px;gap:4px;transition:transform .15s,box-shadow .15s}
+.shop-redesign .grid .card.feat{border:2px solid var(--sun)}
+.shop-redesign .grid .card .pn{font-size:15px}
+.shop-redesign .grid .card .price{font-size:17px}
+.shop-redesign .grid .card .btn{border-radius:999px;font-weight:800;margin-top:8px}
+.shop-redesign .grid .card .btn.out{border-width:1.5px}
+.shop-redesign .grid .card .cvb,.shop-redesign .grid .card img{border-radius:12px}
+@media(hover:hover){.shop-redesign .grid .card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -16px rgba(10,30,20,.4)}}
