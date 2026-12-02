@@ -136,6 +136,11 @@ function chrome() {
   const l = $('#lg'); l.textContent = t('lg'); l.setAttribute('aria-label', t('lgl')); $('#cl').textContent = t('cl');
   const m = me(), b = $('#ac'), pn = pendN();
   $('header').classList.toggle('li', !!m);
+  // Welcome screen (2026-12-02): hide the whole top bar (logo/notification/cart/menu) while it's showing --
+  // the panel's own buttons are the entry point and the reference design has no header above it. The #appbar
+  // Android-download banner is a separate element and is unaffected. Reappears the moment S.am is set or the
+  // user is signed in, same as every other tab.
+  document.documentElement.classList.toggle('welcome-on', !ADM && !m && !S.am);
   const vn = VF.unread();
   // Logged out: a clear "Log in / Sign up" button. Logged in: the existing account button.
   b.classList.toggle('lo', !m);
@@ -749,7 +754,10 @@ const HERO_BG = '/sample/hero-farm-real.jpg';
 // Canva MCP tool's image-generation credits ran out) -- rolling hills of tea bushes, not the vegetable-crop
 // HERO_BG used elsewhere in the app.
 const WELCOME_BG = '/sample/tea-plantation.jpg';
-const PHONE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
+// Explicit width/height/fill (matching GLOGO's inline sizing above) so this renders as a small 20x20 icon next
+// to the button label, the same as the Google "G" does -- without them the bare <path> had no intrinsic size
+// and stretched to fill the whole button (the bug on the live preview).
+const PHONE_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="#3c4043" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
 // Welcome/login screen (2026-12-02, per the attached visual reference): a single "choose how to continue"
 // screen -- photo background, dark-green panel, the real brand mark, Log in / Create account, then Google /
 // phone. Shown only before S.am is set (see account()'s `if (!S.am) return welcomeHtml();` guard just above its

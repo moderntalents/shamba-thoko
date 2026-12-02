@@ -399,4 +399,5 @@ nav button .soon-tag{position:absolute;top:2px;left:50%;transform:translateX(-50
 .welcome-panel .or{color:#cfe3d7;width:100%;max-width:340px}
 .welcome-panel .or::before,.welcome-panel .or::after{background:rgba(255,255,255,.3)}
 .welcome-safe{margin:14px 0 0;color:#9fc2ad;font-size:12px}
+html.welcome-on header{display:none}
 @media(max-width:420px){.welcome-panel{padding:22px 16px 20px}.welcome-logo{width:54px;height:54px}}
