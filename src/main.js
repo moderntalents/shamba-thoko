@@ -216,9 +216,15 @@ function fill() {
   const q = S.q.toLowerCase();
   const l = browseSort(all(), S.profile && S.profile.county).filter((p) => (S.cat == 'all' || p.c == S.cat) && (S.cty == 'All' || p.y == S.cty) && (!q || (p.n + ' ' + p.s).toLowerCase().includes(q)));
   l.sort((a, b) => GR.isFeatured(b.id) - GR.isFeatured(a.id)); // paid, approved Featured products first (stable sort keeps the rest in order)
-  const top = $('#ptop'); if (top) top.innerHTML = q || S.cat != 'all' || S.cty != 'All' ? '' : GR.shopTop();
-  const prec = $('#prec'); if (prec) prec.innerHTML = q || S.cat != 'all' || S.cty != 'All' ? '' : recommendedHtml();
-  $('#list').innerHTML = !S.loaded ? `<p class="mut">…</p>` : l.length ? l.map(cardHtml).join('') : `<p class="mut">${t('none')}</p>`;
+  // 2026-12-03: display-only narrowing, requested by product -- Browse now shows just the 8 green market-price
+  // cards (recommendedHtml(), unchanged) and nothing else: no sponsored/ad cards (#ptop) and no seller-product
+  // grid (#list). `l` above is still computed (search/category/county filtering and all underlying data are
+  // untouched -- nothing is deleted or altered in Supabase/listings/promos), it's simply no longer rendered.
+  // recommendedHtml() is always shown now, not just when no search/filter is active, since it's the only content
+  // left on this screen.
+  const top = $('#ptop'); if (top) top.innerHTML = '';
+  const prec = $('#prec'); if (prec) prec.innerHTML = recommendedHtml();
+  $('#list').innerHTML = '';
 }
 // "Recommended for you" (updated 2026-12-02, superseding the earlier Phase D organic-listing-ranking version
 // of this section): per explicit product direction, this section is narrowed, for now, to a VEGETABLES-ONLY
