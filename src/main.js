@@ -171,6 +171,7 @@ function render() {
   chrome();
   $('#view').innerHTML = V[S.tab]();
   if (S.tab == 'browse') fill(); // moved from 'shop' 2026-12-02: the search/filter/grid UI this drives now lives on Browse, not Home
+  if (S.tab == 'stores' && !S.storeProfileId) fillStores(); // Stores directory results (search/featured/all) -- see fillStores()
   SO.after();
 }
 const needLogin = (after, msg) => { S.after = after; S.am = 'login'; S.tab = 'account'; render(); scrollTo(0, 0); toast(t(msg || 'needLogin')); };
@@ -750,7 +751,7 @@ function subscribe() {
   channel = sb.channel('orders-' + S.user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => reloadOrders()).on('postgres_changes', { event: '*', schema: 'public', table: 'deliveries' }, () => reloadOrders()).subscribe();
 }
 sb.auth.onAuthStateChange((ev) => { if (ev == 'SIGNED_IN' || ev == 'SIGNED_OUT') setTimeout(subscribe, 0); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { Promise.all([loadListings(), VF.loadVerified(), GR.loadPublic(), loadEngagements()]).then(() => { if (S.tab == 'browse') fill(); }); if (S.user) reloadOrders(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { Promise.all([loadListings(), VF.loadVerified(), GR.loadPublic(), loadEngagements()]).then(() => { if (S.tab == 'browse') fill(); else if (S.tab == 'stores' && !S.storeProfileId) fillStores(); }); if (S.user) reloadOrders(); } });
 
 // ------------------------------------------------------------------ Approved redesign (full-redesign branch)
 // Promotes the former nav-prototype-alignment preview to the real, permanent 5-tab bar (Home, Browse, Stores,
@@ -768,6 +769,13 @@ const NAVTX = {
   sw: { browse: 'Vinjari', stores: 'Maduka', verified: 'Yamethibitishwa', more: 'Zaidi', comingSoon: 'Wauzaji walioidhinishwa — hivi karibuni.', soonTag: 'Hivi karibuni', guestCreate: '＋ Fungua akaunti', guestLogin: 'Ingia' },
 };
 for (const l of ['en', 'sw']) Object.assign(TX[l], NAVTX[l]);
+// Stores landing page (directory) redesign, 2026-12-03 -- new keys only, kept beside the feature that uses
+// them rather than in tx.js/tx-verify.js, matching the NAVTX convention just above.
+const STORESTX = {
+  en: { sFeatured: 'Featured Stores', sAllStores: 'All Stores', sSearchPh: 'Search stores', sCatSoon: 'Store categories — coming soon.', sKind_all: 'All Stores', sKind_farmers: 'Farmers', sKind_agrodeals: 'AgroDeals', sKind_local: 'Local' },
+  sw: { sFeatured: 'Maduka Maarufu', sAllStores: 'Maduka Yote', sSearchPh: 'Tafuta maduka', sCatSoon: 'Aina za maduka — hivi karibuni.', sKind_all: 'Maduka Yote', sKind_farmers: 'Wakulima', sKind_agrodeals: 'AgroDeals', sKind_local: 'Karibu Nawe' },
+};
+for (const l of ['en', 'sw']) Object.assign(TX[l], STORESTX[l]);
 // Same role-based set as navTabs() above, minus 'shop' (which becomes the dedicated Home tab): preserves every
 // item, every role restriction and every individual badge exactly as today, just reached one level deeper.
 const moreItems = () => (isSeller() ? [...TABS.slice(1, 4), ['orders', '📋']] : RD.isRider() ? [...TABS.slice(1, 3), ['rides', '🛵']] : TABS.slice(1));
@@ -946,17 +954,60 @@ A.sprofile = (d) => {
 // only ever filtered SAMPLE_STORES (feat), never the real directory below (real/storeList() has no kind field
 // and was always rendered unfiltered), so removing the strip without the chips would have left non-functional
 // filter buttons. SAMPLE_STORES, sprofileHtml(), A.sprofile/A.sfollow/A.sfav/A.sfilt, sampleFollows()/sampleFavs()
-// and STORE_KINDS are left defined below, just unreferenced from the UI now -- nothing else in the app calls them.
-// "All Stores" (the real seller directory) markup below is unchanged, character-for-character, from before.
-// 2026-12-03: when a store profile has been opened (S.storeProfileId, set by A.rprofile), show that page
-// instead of the directory -- same 'stores' tab throughout, so the bottom nav's Stores indicator stays active
-// and the nav itself stays functional, exactly like the approved screenshot. A.storeback (the page's own "←"
-// button) clears S.storeProfileId to come back here.
+// and STORE_KINDS are left defined above, just unreferenced from the UI now -- nothing else in the app calls them;
+// the new directory below reuses STORE_KINDS' key list only (not its old English-only labels or A.sfilt) in a
+// fresh, clearly-named S.storeDirFilt/A.sdfilt* pair, so it carries none of that dead code's history.
+// 2026-12-03: Stores landing page redesign, matching the attached screenshot, reusing only real existing data --
+// nothing here is invented:
+// -- Featured Stores: sellers with at least one real, paid/approved Featured listing (GR.isFeatured(), the same
+//    flag Browse's own card sort already uses) -- not a separate, fabricated "featured seller" concept.
+// -- Farmers/AgroDeals/Local: no real field distinguishes sellers this way yet (confirmed above -- storeList()/
+//    real sellers have no "kind"). Shown for visual fidelity to the screenshot, but only "All Stores" is wired;
+//    the other three use the app's existing "coming soon" toast pattern (A.soon/#soon-tab for Verified) rather
+//    than silently doing nothing or faking a split. A real seller-category field can be proposed as a separate,
+//    approved migration if wanted.
+// -- Rating/review count: no reviews backend exists (same honest gap as the Store Profile page) -- shown as
+//    t('sNew'), never an invented number.
+// -- Search: real client-side filter over storeList() by store name -- no new backend query.
+// -- "See all": expands the same list in place (it's already the full real directory) rather than a second screen.
+// -- Store/Featured rows open the real per-seller storeProfileHtml() via the existing A.rprofile action (same
+//    handler product cards' "Store profile" link already uses) -- never merged into this page, per instruction.
+const storeIcon = (p) => {
+  const withPhoto = all().find((x) => x.owner == p.owner && (x.ph || []).length);
+  if (withPhoto) { const img = withPhoto.ph.find((x) => x.id == withPhoto.cv) || withPhoto.ph[0]; return `<img src="${esc(img.u)}" alt="">`; }
+  return `<div class="em" aria-hidden="true">${p.e}</div>`;
+};
+const storeRow = (p) => `<div class="tr st-row" data-a="rprofile" data-id="${p.id}">${storeIcon(p)}<div class="st-row-b"><div class="pn">${esc(p.s)}${VF.badge(p.owner)}</div><div class="mut">${t('sNew')}</div></div><span class="st-arrow" aria-hidden="true">›</span></div>`;
+// Like fill() for Browse above: patches only the directory's results (#stbody), not the whole V.stores() shell,
+// so the search <input> itself is never recreated on each keystroke and never loses focus/cursor position.
+function fillStores() {
+  const el = $('#stbody'); if (!el) return;
+  const real = storeList();
+  const q = (S.storeQuery || '').trim().toLowerCase();
+  const filtered = q ? real.filter((p) => (p.s || '').toLowerCase().includes(q)) : real;
+  const featured = real.filter((p) => GR.isFeatured(p.id)).slice(0, 6);
+  const seeAll = !!S.storesSeeAll || filtered.length <= 6;
+  const shown = seeAll ? filtered : filtered.slice(0, 6);
+  el.innerHTML = `${featured.length ? `<h3>${t('sFeatured')}</h3><div class="st-feat-grid">${featured.map((p) => `<button class="st-feat" data-a="rprofile" data-id="${p.id}">${storeIcon(p)}<span>${esc(p.s)}</span></button>`).join('')}</div>` : ''}
+<div class="store-sec-h"><h3>${t('sAllStores')}</h3>${!seeAll ? `<button class="lk" data-a="storeseeall">${t('sSeeAll')} →</button>` : ''}</div>
+<div class="card">${!S.loaded ? `<p class="mut">…</p>` : shown.length ? shown.map(storeRow).join('') : `<p class="mut">${t('none')}</p>`}</div>`;
+}
+A.sdfiltsoon = () => toast(t('sCatSoon'));
+A.storeq = (el) => { S.storeQuery = el.value; fillStores(); };
+A.storeseeall = () => { S.storesSeeAll = true; fillStores(); };
+A.storesearchtoggle = () => { if (S.tab != 'stores' || S.storeProfileId) { S.tab = 'stores'; S.storeProfileId = null; render(); scrollTo(0, 0); } const el = $('#storeq'); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } };
+// when a store profile has been opened (S.storeProfileId, set by A.rprofile), show that page instead of the
+// directory -- same 'stores' tab throughout, so the bottom nav's Stores indicator stays active and the nav
+// itself stays functional, exactly like the approved screenshot. A.storeback (the page's own "←" button)
+// clears S.storeProfileId to come back here.
 V.stores = () => {
   if (S.storeProfileId) return storeProfileHtml(S.storeProfileId);
-  const real = storeList();
-  return `<div class="stores-redesign"><h2>${esc(t('stores'))}</h2><h3>All Stores</h3><div class="card">${!S.loaded ? `<p class="mut">…</p>` : real.length ? real.map((p) => { const n = all().filter((x) => x.owner == p.owner).length; return `<div class="tr"><div><div class="pn"><button class="lk sl" data-a="sinfo" data-id="${p.id}">${esc(p.s)}</button>${VF.badge(p.owner)}</div><div class="mut">📍 ${esc(p.y)} · ${n} ${t(n == 1 ? 'sListing' : 'sListings')}</div></div><button class="btn out" data-a="sshop" data-id="${p.id}">${t('sSee')}</button></div>`; }).join('') : `<p class="mut">${t('none')}</p>`}</div></div>`;
+  return `<div class="stores-redesign stores-dir"><h2>${esc(t('stores'))}</h2>
+<div class="store-search"><input id="storeq" type="search" placeholder="${esc(t('sSearchPh'))}" value="${esc(S.storeQuery || '')}" data-a-change="storeq" aria-label="${esc(t('sSearchPh'))}"></div>
+<div class="chips cat-strip store-kind-strip" role="group">${STORE_KINDS.map(([k]) => `<button class="chip" aria-pressed="${k == 'all'}" data-a="${k == 'all' ? 'noop' : 'sdfiltsoon'}">${t('sKind_' + k)}</button>`).join('')}</div>
+<div id="stbody"></div></div>`;
 };
+A.noop = () => {};
 const _chrome0 = chrome;
 chrome = function () {
   _chrome0();
@@ -970,6 +1021,14 @@ chrome = function () {
   // Home screen header (2026-12-02 redesign): search icon + cart only, "Soko" in gold -- see #hsearch/.home-on
   // in index.html/style.css. Every other tab's header is untouched by this.
   document.documentElement.classList.toggle('home-on', !ADM && S.tab == 'shop');
+  // Stores-directory-only header + dark forest-green theme (2026-12-03), approved Stores landing-page redesign.
+  // Scoped to html.stores-dir-on, set only while on the Stores tab AND showing the directory (S.storeProfileId
+  // unset) -- the Store Profile drill-down (same 'stores' tab) is excluded on purpose, so it keeps the separate,
+  // lighter look already built for it from the earlier approved Store Profile screenshot. See #hstitle/
+  // #hstoresearch in index.html and the matching rules in style.css.
+  document.documentElement.classList.toggle('stores-dir-on', !ADM && S.tab == 'stores' && !S.storeProfileId);
+  const hst = $('#hstitle');
+  if (hst) { hst.hidden = !(S.tab == 'stores' && !S.storeProfileId); hst.textContent = t('stores'); }
   // Verified gets its own class + a small "Soon" tag so it reads as present-but-disabled at a glance, not just
   // on tap — it is never rendered as aria-current (it can't become the active tab) and is excluded from the
   // isSeller()/RD.isRider() role juggling below since it behaves the same for every role until it has a feature.

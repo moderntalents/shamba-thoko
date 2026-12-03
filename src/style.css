@@ -415,6 +415,48 @@ textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:1
 .stores-redesign .sprod .card.prodc .pn,.stores-redesign .sprod .card.prodc .price{padding:0 10px}
 .stores-redesign .sprod .card.prodc .heart{position:absolute;top:6px;right:6px;background:rgba(255,255,255,.85);border-radius:999px;display:flex;align-items:center;gap:2px;padding:2px 6px}
 
+/* Active Stores nav tab shown in yellow rather than the default active-green used by every other tab (approved
+   Stores landing-page redesign, 2026-12-03). Scoped to the Stores tab specifically via [data-v="stores"], not a
+   general nav recolor -- Home/Browse/Verified/Account keep today's green aria-current look unchanged. Applies
+   whenever Stores is the active tab (directory or the Store Profile drill-down), since the bottom nav itself is
+   shared across both. */
+nav button[data-v="stores"][aria-current=page]{color:var(--sun)}
+
+/* Stores landing page (directory) redesign, 2026-12-03, per the attached visual reference. Scoped to
+   .stores-dir (V.stores() in main.js, only the directory sub-view, S.storeProfileId unset) -- the Store Profile
+   drill-down above shares the same .stores-redesign wrapper but keeps its own separate light look untouched. */
+.stores-dir .store-search{margin:2px 0 10px}
+.stores-dir .store-search input{width:100%;min-height:44px;border:1.5px solid var(--bd);border-radius:999px;padding:0 16px;font-size:14px;background:var(--card);color:var(--tx)}
+.stores-dir .store-kind-strip{margin-bottom:14px}
+.stores-dir .store-kind-strip .chip[aria-pressed=true]{background:var(--sun);color:#2b1d00;border-color:var(--sun)}
+.stores-dir h3{margin:14px 0 8px}
+.stores-dir .st-feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 16px}
+.stores-dir .st-feat{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;text-align:center;color:var(--tx);font-size:12px;font-weight:700}
+.stores-dir .st-feat .em,.stores-dir .st-feat img{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--gl)}
+.stores-dir .st-feat .em{display:flex;align-items:center;justify-content:center;font-size:24px}
+.stores-dir .st-row{cursor:pointer;gap:10px}
+.stores-dir .st-row .em,.stores-dir .st-row img{width:42px;height:42px;border-radius:50%;object-fit:cover;background:var(--gl);flex:none}
+.stores-dir .st-row .em{display:flex;align-items:center;justify-content:center;font-size:18px}
+.stores-dir .st-row-b{flex:1;min-width:0}
+.stores-dir .st-row-b .pn{font-weight:700}
+.stores-dir .st-arrow{color:var(--mut);font-size:18px;flex:none}
+
+/* Dark forest-green theme for the Stores directory screen only, per the attached reference (2026-12-03).
+   html.stores-dir-on is toggled in chrome() alongside the existing html.home-on pattern, only while on the
+   Stores tab's own directory view -- never the Store Profile drill-down, which keeps the separate light look
+   already built for it. Reuses the same dark palette values already defined above for
+   prefers-color-scheme/data-theme=dark, just scoped narrower so the rest of the app's light theme is untouched. */
+html.stores-dir-on body{background:#0F241A}
+html.stores-dir-on .stores-dir{--card:#16311F;--tx:#eef5ef;--mut:#9fb8a7;--bd:#28402F;--gl:#1c3a27}
+html.stores-dir-on .stores-dir .card{background:var(--card)}
+html.stores-dir-on header{background:#0F241A;border-bottom-color:#28402F}
+html.stores-dir-on #home{visibility:hidden}
+html.stores-dir-on #hbell,html.stores-dir-on #hcart,html.stores-dir-on #mnu,html.stores-dir-on .hb #ac{display:none}
+html.stores-dir-on #hstoresearch{display:inline-flex;color:#fff}
+/* header already has position:sticky (its own positioning context), and h1 is left un-positioned here on
+   purpose, so this centers across the full header width rather than just the (now-hidden) brand's box. */
+html.stores-dir-on .hstitle{display:block;color:#fff;font:800 18px "Bricolage Grotesque",system-ui,sans-serif;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+
 /* ------------------------------------------------------------------ Home screen redesign (2026-12-02, per the
    attached visual reference). Scoped under .home-redesign (V.shop in main.js, Home tab only) -- Browse keeps its
    own .browse-redesign rules above, Stores/Cart/Account/Admin are untouched. The hero bleeds edge-to-edge like
