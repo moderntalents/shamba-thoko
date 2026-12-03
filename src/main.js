@@ -20,6 +20,7 @@ import { CATS, COUNTIES, TABS, EMO, PRICES, DOC, DEL, LEGAL } from './data.js';
 import { TABS5 } from './data.js'; // Phase 0 preview scaffold only (nav-prototype-alignment branch); see bottom of file
 import { sb, BUCKET, mediaUrl, phoneEmail, PREVIEW_MODE } from './supabase.js';
 import { getMarketPrices } from './marketPrices.js';
+import { MARKET_DIRECTORY, MARKETS_SOURCE_NOTE } from './marketsDirectory.js';
 
 // Preview build only (full-redesign branch Vercel Preview deployments, VITE_PREVIEW_MODE=1): label the
 // sample content so it's never mistaken for the live store. No-op (element stays hidden) in every
@@ -787,8 +788,8 @@ for (const l of ['en', 'sw']) Object.assign(TX[l], NAVTX[l]);
 // Stores landing page (directory) redesign, 2026-12-03 -- new keys only, kept beside the feature that uses
 // them rather than in tx.js/tx-verify.js, matching the NAVTX convention just above.
 const STORESTX = {
-  en: { sFeatured: 'Featured Stores', sAllStores: 'All Stores', sSearchPh: 'Search stores', sCatSoon: 'Store categories — coming soon.', sKind_all: 'All Stores', sKind_farmers: 'Farmers', sKind_agrodeals: 'AgroDeals', sKind_local: 'Local' },
-  sw: { sFeatured: 'Maduka Maarufu', sAllStores: 'Maduka Yote', sSearchPh: 'Tafuta maduka', sCatSoon: 'Aina za maduka — hivi karibuni.', sKind_all: 'Maduka Yote', sKind_farmers: 'Wakulima', sKind_agrodeals: 'AgroDeals', sKind_local: 'Karibu Nawe' },
+  en: { sFeatured: 'Featured Stores', sAllStores: 'All Stores', sSearchPh: 'Search stores', sCatSoon: 'Store categories — coming soon.', sKind_all: 'All Stores', sKind_farmers: 'Farmers', sKind_agrodeals: 'AgroDeals', sKind_local: 'Local', sSellers: 'Sellers', sMarkets: 'Markets', sSelectCounty: 'Select county', sMarketsSearchPh: 'Search markets', sNoMarketsCounty: 'No markets listed yet for this county.' },
+  sw: { sFeatured: 'Maduka Maarufu', sAllStores: 'Maduka Yote', sSearchPh: 'Tafuta maduka', sCatSoon: 'Aina za maduka — hivi karibuni.', sKind_all: 'Maduka Yote', sKind_farmers: 'Wakulima', sKind_agrodeals: 'AgroDeals', sKind_local: 'Karibu Nawe', sSellers: 'Wauzaji', sMarkets: 'Masoko', sSelectCounty: 'Chagua kaunti', sMarketsSearchPh: 'Tafuta soko', sNoMarketsCounty: 'Hakuna masoko yaliyoorodheshwa bado kwa kaunti hii.' },
 };
 for (const l of ['en', 'sw']) Object.assign(TX[l], STORESTX[l]);
 // Same role-based set as navTabs() above, minus 'shop' (which becomes the dedicated Home tab): preserves every
@@ -993,9 +994,7 @@ const storeIcon = (p) => {
   return `<div class="em" aria-hidden="true">${p.e}</div>`;
 };
 const storeRow = (p) => `<div class="tr st-row" data-a="rprofile" data-id="${p.id}">${storeIcon(p)}<div class="st-row-b"><div class="pn">${esc(p.s)}${VF.badge(p.owner)}</div><div class="mut">${t('sNew')}</div></div><span class="st-arrow" aria-hidden="true">›</span></div>`;
-// Like fill() for Browse above: patches only the directory's results (#stbody), not the whole V.stores() shell,
-// so the search <input> itself is never recreated on each keystroke and never loses focus/cursor position.
-function fillStores() {
+function fillSellers() {
   const el = $('#stbody'); if (!el) return;
   const real = storeList();
   const q = (S.storeQuery || '').trim().toLowerCase();
@@ -1007,19 +1006,48 @@ function fillStores() {
 <div class="store-sec-h"><h3>${t('sAllStores')}</h3>${!seeAll ? `<button class="lk" data-a="storeseeall">${t('sSeeAll')} →</button>` : ''}</div>
 <div class="card">${!S.loaded ? `<p class="mut">…</p>` : shown.length ? shown.map(storeRow).join('') : `<p class="mut">${t('none')}</p>`}</div>`;
 }
+// Markets directory (2026-12-04 addition, approved): reads only src/marketsDirectory.js's MARKET_DIRECTORY --
+// the project owner's own supplied list, verbatim -- never a fabricated name. Does not touch, filter or hide
+// anything in the Sellers view above; the two views live side by side behind the Sellers/Markets toggle below.
+const ALL_COUNTIES_V = 'All';
+const marketRow = (county, name) => `<div class="tr mkt-row-dir"><span class="em" aria-hidden="true">🏪</span><div class="st-row-b"><div class="pn">${esc(name)}</div><div class="mut">📍 ${esc(county)} County</div></div></div>`;
+function fillMarkets() {
+  const el = $('#stbody'); if (!el) return;
+  const county = S.marketsCounty || ALL_COUNTIES_V;
+  const q = (S.marketsQuery || '').trim().toLowerCase();
+  const counties = county == ALL_COUNTIES_V ? Object.keys(MARKET_DIRECTORY).filter((c) => MARKET_DIRECTORY[c].length) : [county];
+  const sections = counties.map((c) => {
+    const names = (MARKET_DIRECTORY[c] || []).filter((n) => !q || n.toLowerCase().includes(q));
+    if (!names.length) return '';
+    return `<h3>${esc(c)}</h3><div class="card">${names.map((n) => marketRow(c, n)).join('')}</div>`;
+  }).filter(Boolean);
+  const noMarketsForCounty = county != ALL_COUNTIES_V && !(MARKET_DIRECTORY[county] || []).length;
+  el.innerHTML = `${noMarketsForCounty ? `<p class="mut">${t('sNoMarketsCounty')}</p>` : sections.length ? sections.join('') : `<p class="mut">${t('none')}</p>`}
+<p class="mkt-src-note">ℹ️ ${esc(MARKETS_SOURCE_NOTE)}</p>`;
+}
+function fillStores() { (S.storesView == 'markets' ? fillMarkets : fillSellers)(); }
 A.sdfiltsoon = () => toast(t('sCatSoon'));
-A.storeq = (el) => { S.storeQuery = el.value; fillStores(); };
-A.storeseeall = () => { S.storesSeeAll = true; fillStores(); };
-A.storesearchtoggle = () => { if (S.tab != 'stores' || S.storeProfileId) { S.tab = 'stores'; S.storeProfileId = null; render(); scrollTo(0, 0); } const el = $('#storeq'); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } };
+A.storeq = (el) => { S.storeQuery = el.value; fillSellers(); };
+A.storeseeall = () => { S.storesSeeAll = true; fillSellers(); };
+A.storesearchtoggle = () => { if (S.tab != 'stores' || S.storeProfileId) { S.tab = 'stores'; S.storeProfileId = null; render(); scrollTo(0, 0); } const sel = S.storesView == 'markets' ? '#mktq' : '#storeq'; const el = $(sel); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } };
+A.stview = (d) => { S.storesView = d.v; render(); };
+A.mktq = (el) => { S.marketsQuery = el.value; fillMarkets(); };
+A.mktCounty = (el) => { S.marketsCounty = el.value; fillMarkets(); };
 // when a store profile has been opened (S.storeProfileId, set by A.rprofile), show that page instead of the
 // directory -- same 'stores' tab throughout, so the bottom nav's Stores indicator stays active and the nav
 // itself stays functional, exactly like the approved screenshot. A.storeback (the page's own "←" button)
 // clears S.storeProfileId to come back here.
 V.stores = () => {
   if (S.storeProfileId) return storeProfileHtml(S.storeProfileId);
+  const view = S.storesView == 'markets' ? 'markets' : 'sellers';
+  const sellersBar = `<div class="store-search"><input id="storeq" type="search" placeholder="${esc(t('sSearchPh'))}" value="${esc(S.storeQuery || '')}" data-a-change="storeq" aria-label="${esc(t('sSearchPh'))}"></div>
+<div class="chips cat-strip store-kind-strip" role="group">${STORE_KINDS.map(([k]) => `<button class="chip" aria-pressed="${k == 'all'}" data-a="${k == 'all' ? 'noop' : 'sdfiltsoon'}">${t('sKind_' + k)}</button>`).join('')}</div>`;
+  const marketCountyOpt = (c) => `<option value="${esc(c)}" ${c == (S.marketsCounty || ALL_COUNTIES_V) ? 'selected' : ''}>${esc(c)}</option>`;
+  const marketsBar = `<div class="store-search"><input id="mktq" type="search" placeholder="${esc(t('sMarketsSearchPh'))}" value="${esc(S.marketsQuery || '')}" data-a-change="mktq" aria-label="${esc(t('sMarketsSearchPh'))}"></div>
+<label class="f mkt-county-f" for="mktCounty">${t('sSelectCounty')}</label><select id="mktCounty" data-a-change="mktCounty">${marketCountyOpt(ALL_COUNTIES_V)}${Object.keys(MARKET_DIRECTORY).map(marketCountyOpt).join('')}</select>`;
   return `<div class="stores-redesign stores-dir"><h2>${esc(t('stores'))}</h2>
-<div class="store-search"><input id="storeq" type="search" placeholder="${esc(t('sSearchPh'))}" value="${esc(S.storeQuery || '')}" data-a-change="storeq" aria-label="${esc(t('sSearchPh'))}"></div>
-<div class="chips cat-strip store-kind-strip" role="group">${STORE_KINDS.map(([k]) => `<button class="chip" aria-pressed="${k == 'all'}" data-a="${k == 'all' ? 'noop' : 'sdfiltsoon'}">${t('sKind_' + k)}</button>`).join('')}</div>
+<div class="seg store-view-seg" role="tablist">${[['sellers', 'sSellers'], ['markets', 'sMarkets']].map(([v, k]) => `<button role="tab" aria-selected="${view == v}" data-a="stview" data-v="${v}">${t(k)}</button>`).join('')}</div>
+${view == 'sellers' ? sellersBar : marketsBar}
 <div id="stbody"></div></div>`;
 };
 A.noop = () => {};

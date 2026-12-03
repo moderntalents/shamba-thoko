@@ -457,6 +457,18 @@ html.stores-dir-on #hstoresearch{display:inline-flex;color:#fff}
    purpose, so this centers across the full header width rather than just the (now-hidden) brand's box. */
 html.stores-dir-on .hstitle{display:block;color:#fff;font:800 18px "Bricolage Grotesque",system-ui,sans-serif;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
 
+/* Stores Sellers/Markets toggle + Markets (county directory) view, 2026-12-04 approved addition. The seller
+   directory above (.st-feat-grid/.st-row/etc.) is completely untouched -- this only adds a second view reached
+   via .store-view-seg, reusing the same .stores-dir dark forest-green theme and .card/.tr row conventions. */
+.store-view-seg{display:flex;gap:6px;margin:4px 0 12px;background:var(--card);border:1.5px solid var(--bd);border-radius:999px;padding:4px}
+.store-view-seg button{flex:1;min-height:38px;border:0;border-radius:999px;background:none;color:var(--mut);font-weight:700;font-size:13.5px}
+.store-view-seg button[aria-selected=true]{background:var(--sun);color:#2b1d00}
+.mkt-county-f{display:block;margin:2px 0 6px;font-size:13px;font-weight:700;color:var(--mut)}
+#mktCounty{width:100%;min-height:44px;border:1.5px solid var(--bd);border-radius:12px;padding:0 12px;font-size:14px;background:var(--card);color:var(--tx);margin-bottom:12px}
+.mkt-row-dir{gap:10px}
+.mkt-row-dir .em{width:36px;height:36px;border-radius:50%;background:var(--gl);display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+.mkt-src-note{font-size:12px;color:var(--mut);margin-top:14px;line-height:1.5}
+
 /* ------------------------------------------------------------------ Home screen redesign (2026-12-02, per the
    attached visual reference). Scoped under .home-redesign (V.shop in main.js, Home tab only) -- Browse keeps its
    own .browse-redesign rules above, Stores/Cart/Account/Admin are untouched. The hero bleeds edge-to-edge like
