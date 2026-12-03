@@ -21,6 +21,7 @@ import { TABS5 } from './data.js'; // Phase 0 preview scaffold only (nav-prototy
 import { sb, BUCKET, mediaUrl, phoneEmail, PREVIEW_MODE } from './supabase.js';
 import { getMarketPrices } from './marketPrices.js';
 import { MARKET_DIRECTORY, MARKETS_SOURCE_NOTE } from './marketsDirectory.js';
+import { getMarketProducts } from './marketProducts.js';
 
 // Preview build only (full-redesign branch Vercel Preview deployments, VITE_PREVIEW_MODE=1): label the
 // sample content so it's never mistaken for the live store. No-op (element stays hidden) in every
@@ -172,7 +173,7 @@ function render() {
   chrome();
   $('#view').innerHTML = V[S.tab]();
   if (S.tab == 'browse') fill(); // moved from 'shop' 2026-12-02: the search/filter/grid UI this drives now lives on Browse, not Home
-  if (S.tab == 'stores' && !S.storeProfileId) fillStores(); // Stores directory results (search/featured/all) -- see fillStores()
+  if (S.tab == 'stores' && !S.storeProfileId) { if (S.marketProfileKey) fillMarketProfile(); else fillStores(); } // Stores directory results, or a Market Store Profile's products -- see fillStores()/fillMarketProfile()
   SO.after();
 }
 const needLogin = (after, msg) => { S.after = after; S.am = 'login'; S.tab = 'account'; render(); scrollTo(0, 0); toast(t(msg || 'needLogin')); };
@@ -767,7 +768,7 @@ function subscribe() {
   channel = sb.channel('orders-' + S.user.id).on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => reloadOrders()).on('postgres_changes', { event: '*', schema: 'public', table: 'deliveries' }, () => reloadOrders()).subscribe();
 }
 sb.auth.onAuthStateChange((ev) => { if (ev == 'SIGNED_IN' || ev == 'SIGNED_OUT') setTimeout(subscribe, 0); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { Promise.all([loadListings(), VF.loadVerified(), GR.loadPublic(), loadEngagements()]).then(() => { if (S.tab == 'browse') fill(); else if (S.tab == 'stores' && !S.storeProfileId) fillStores(); }); if (S.user) reloadOrders(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { Promise.all([loadListings(), VF.loadVerified(), GR.loadPublic(), loadEngagements()]).then(() => { if (S.tab == 'browse') fill(); else if (S.tab == 'stores' && !S.storeProfileId) { if (S.marketProfileKey) fillMarketProfile(); else fillStores(); } }); if (S.user) reloadOrders(); } });
 
 // ------------------------------------------------------------------ Approved redesign (full-redesign branch)
 // Promotes the former nav-prototype-alignment preview to the real, permanent 5-tab bar (Home, Browse, Stores,
@@ -1010,7 +1011,7 @@ function fillSellers() {
 // the project owner's own supplied list, verbatim -- never a fabricated name. Does not touch, filter or hide
 // anything in the Sellers view above; the two views live side by side behind the Sellers/Markets toggle below.
 const ALL_COUNTIES_V = 'All';
-const marketRow = (county, name) => `<div class="tr mkt-row-dir"><span class="em" aria-hidden="true">🏪</span><div class="st-row-b"><div class="pn">${esc(name)}</div><div class="mut">📍 ${esc(county)} County</div></div></div>`;
+const marketRow = (county, name) => `<div class="tr mkt-row-dir" data-a="mktprofile" data-county="${esc(county)}" data-name="${esc(name)}"><span class="em" aria-hidden="true">🏪</span><div class="st-row-b"><div class="pn">${esc(name)}</div><div class="mut">📍 ${esc(county)} County</div></div><span class="st-arrow" aria-hidden="true">›</span></div>`;
 function fillMarkets() {
   const el = $('#stbody'); if (!el) return;
   const county = S.marketsCounty || ALL_COUNTIES_V;
@@ -1039,6 +1040,7 @@ A.mktCounty = (el) => { S.marketsCounty = el.value; fillMarkets(); };
 // clears S.storeProfileId to come back here.
 V.stores = () => {
   if (S.storeProfileId) return storeProfileHtml(S.storeProfileId);
+  if (S.marketProfileKey) return marketProfileHtml(S.marketProfileKey);
   const view = S.storesView == 'markets' ? 'markets' : 'sellers';
   const sellersBar = `<div class="store-search"><input id="storeq" type="search" placeholder="${esc(t('sSearchPh'))}" value="${esc(S.storeQuery || '')}" data-a-change="storeq" aria-label="${esc(t('sSearchPh'))}"></div>
 <div class="chips cat-strip store-kind-strip" role="group">${STORE_KINDS.map(([k]) => `<button class="chip" aria-pressed="${k == 'all'}" data-a="${k == 'all' ? 'noop' : 'sdfiltsoon'}">${t('sKind_' + k)}</button>`).join('')}</div>`;
@@ -1051,6 +1053,36 @@ ${view == 'sellers' ? sellersBar : marketsBar}
 <div id="stbody"></div></div>`;
 };
 A.noop = () => {};
+// Market Store Profile (approved 2026-12-04): opened from a market row in the Markets directory
+// (fillMarkets()'s marketRow(), via A.mktprofile below), reusing the exact same 'stores' tab and
+// visual language as the seller Store Profile above (.stores-redesign/.store-hero/.store-tabs/
+// .sprod/.card.prodc) -- see supabase/proposals/market-products-catalogue.sql for the schema
+// inspection/proposal this page's (currently empty-in-production) data depends on. Two categories
+// only, per approved scope: vegetables and cereals/grains -- no fruits, livestock or equipment.
+const MKT_PROD_CATS = ['vegetable', 'cereal'];
+const mktProductCard = (p) => `<div class="card prodc mktprodc">${p.photo ? `<div class="cvb"><img src="${esc(p.photo)}" loading="lazy" alt="${esc(p.name)}"></div>` : `<div class="em" aria-hidden="true">${p.category == 'vegetable' ? '🥬' : '🌾'}</div>`}<div class="pn">${esc(p.name)}</div><div class="price">${p.price != null ? `${KES(p.price)}${p.unit ? ` <span class="mut">/ ${esc(p.unit)}</span>` : ''}` : `<span class="mut">${t('sPriceUnavail')}</span>`}</div></div>`;
+// Only the results list is patched (focus-preserving pattern, same as fillSellers()/fillMarkets()
+// above) so typing in the in-market search box (#mktpq) never loses focus/cursor position.
+function fillMarketProfile() {
+  const el = $('#mktpbody'); if (!el) return;
+  const key = S.marketProfileKey; if (!key) return;
+  const all = getMarketProducts(PREVIEW_MODE, key);
+  const cat = S.marketProfCat || 'vegetable';
+  const q = (S.marketProfQuery || '').trim().toLowerCase();
+  const byCat = all.filter((p) => p.category == cat);
+  const shown = q ? byCat.filter((p) => p.name.toLowerCase().includes(q)) : byCat;
+  el.innerHTML = shown.length ? `<div class="sprod">${shown.map(mktProductCard).join('')}</div>`
+    : `<p class="mut">${all.length ? t('sNoCatProducts') : t('sNoMarketProducts')}</p>`;
+}
+const marketProfileHtml = (key) => {
+  const [county, name] = key.split('|');
+  const cat = S.marketProfCat || 'vegetable';
+  return `<div class="stores-redesign"><button class="lk back-a" data-a="mktback" aria-label="${t('sBack')}">←</button><div class="store-hero"><div class="ic"><div class="em" aria-hidden="true">🏪</div></div><div class="pn">${esc(name)}</div><div class="mut">📍 ${esc(county)} County</div></div><div class="store-tabs" role="group">${MKT_PROD_CATS.map((c) => `<button class="chip" aria-pressed="${cat == c}" data-a="mktProfCat" data-v="${c}">${t(c == 'vegetable' ? 'mktCatVeg' : 'mktCatCereal')}</button>`).join('')}</div><div class="store-search"><input id="mktpq" type="search" placeholder="${esc(t('sMarketProfSearchPh'))}" value="${esc(S.marketProfQuery || '')}" data-a-change="mktProfQ" aria-label="${esc(t('sMarketProfSearchPh'))}"></div><div id="mktpbody"></div>${PREVIEW_MODE ? `<p class="mkt-src-note">ℹ️ ${esc(t('sMarketProdSample'))}</p>` : ''}</div>`;
+};
+A.mktprofile = (d) => { S.marketProfileKey = `${d.county}|${d.name}`; S.marketProfCat = 'vegetable'; S.marketProfQuery = ''; render(); scrollTo(0, 0); };
+A.mktback = () => { S.marketProfileKey = null; render(); scrollTo(0, 0); };
+A.mktProfCat = (d) => { S.marketProfCat = d.v; S.marketProfQuery = ''; render(); };
+A.mktProfQ = (el) => { S.marketProfQuery = el.value; fillMarketProfile(); };
 const _chrome0 = chrome;
 chrome = function () {
   _chrome0();
@@ -1069,9 +1101,9 @@ chrome = function () {
   // unset) -- the Store Profile drill-down (same 'stores' tab) is excluded on purpose, so it keeps the separate,
   // lighter look already built for it from the earlier approved Store Profile screenshot. See #hstitle/
   // #hstoresearch in index.html and the matching rules in style.css.
-  document.documentElement.classList.toggle('stores-dir-on', !ADM && S.tab == 'stores' && !S.storeProfileId);
+  document.documentElement.classList.toggle('stores-dir-on', !ADM && S.tab == 'stores' && !S.storeProfileId && !S.marketProfileKey);
   const hst = $('#hstitle');
-  if (hst) { hst.hidden = !(S.tab == 'stores' && !S.storeProfileId); hst.textContent = t('stores'); }
+  if (hst) { hst.hidden = !(S.tab == 'stores' && !S.storeProfileId && !S.marketProfileKey); hst.textContent = t('stores'); }
   // Verified gets its own class + a small "Soon" tag so it reads as present-but-disabled at a glance, not just
   // on tap — it is never rendered as aria-current (it can't become the active tab) and is excluded from the
   // isSeller()/RD.isRider() role juggling below since it behaves the same for every role until it has a feature.
