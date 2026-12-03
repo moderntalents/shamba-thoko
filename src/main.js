@@ -532,11 +532,15 @@ const A = {
   sinfo: (d) => { const p = findL(d.id); if (!p) return; const n = all().filter((x) => x.owner == p.owner).length; dlgOpen(`<h2>${esc(p.s)}${VF.badge(p.owner)}</h2><div class="mut">📍 ${esc(p.y)} · ${n} ${t(n == 1 ? 'sListing' : 'sListings')}</div>${VF.badge(p.owner) ? `<p class="mut">${t('vBadge')}</p>` : ''}<button class="btn" data-a="contact" data-id="${p.id}">📞 ${t('contact')}</button>${VF.waBtn(p.owner, p.n, '')}<button class="btn out" data-a="sshop" data-id="${p.id}">${t('sSee')}</button><button class="btn out" data-a="rprofile" data-id="${p.id}">${t('sProfile')}</button>`); },
   // sshop() targets 'browse' now (fixed 2026-12-02 redesign) -- see gopen/gshop in grow.js for why.
   sshop: (d) => { const p = findL(d.id); if (!p) return; $('#dlg').close(); S.q = p.s; S.cat = 'all'; S.cty = 'All'; S.tab = 'browse'; render(); scrollTo(0, 0); },
-  // Phase C: opens the real seller's Store profile (realStoreHtml(), defined further down with SAMPLE_STORES).
-  // Purely additive -- sshop above is untouched/unchanged from before Phase C. This is a new, separate button
-  // (data-a="rprofile") placed alongside the existing "sSee" button in the sinfo dialog and the "All Stores"
-  // list in V.stores(), same d.id (a listing id, used only to look up its owner).
-  rprofile: (d) => { const p = findL(d.id); if (!p) return; dlgOpen(realStoreHtml(p.owner)); },
+  // 2026-12-03: Store Profile redesign. Was a dialog (dlgOpen); now a real in-app page so the bottom nav and
+  // header stay visible and functional behind it, matching the approved screenshot (back arrow + nav bar both
+  // on screen at once). Still reached the same way, from the same places (sinfo dialog's "View store profile"
+  // button, "All Stores"), with the same d.id (a listing id, used only to look up its owner) -- just renders
+  // via S.tab='stores' + S.storeProfileId instead of dlgOpen. See V.stores()/storeProfileHtml() below.
+  rprofile: (d) => { const p = findL(d.id); if (!p) return; $('#dlg').close(); S.storeProfileId = p.owner; S.storeProfTab = 'store'; S.storeCat = 'all'; S.tab = 'stores'; render(); scrollTo(0, 0); },
+  storeback: () => { S.storeProfileId = null; render(); scrollTo(0, 0); },
+  stprofTab: (d) => { S.storeProfTab = d.v; render(); },
+  stprofCat: (d) => { S.storeCat = d.v; render(); },
   acct: () => { S.tab = 'account'; if (!me()) S.am = 'login'; render(); scrollTo(0, 0); },
   goauth: (d) => { S.am = d.v; if (d.n) S.after = d.n; if (d.r) S.af.role = d.r; S.tab = 'account'; render(); scrollTo(0, 0); },
   setam: (d) => { S.am = d.v || null; render(); scrollTo(0, 0); }, // back-to-welcome link on the login/signup form
@@ -876,21 +880,48 @@ const SAMPLE_STORES = [
     products: [{ n: 'Tomatoes', ic: 'tomato', p: 80, u: 'kg' }, { n: 'Carrots', ic: 'carrot', p: 70, u: 'kg' }] },
 ];
 const STORE_KINDS = [['all', 'All Stores'], ['farmers', 'Farmers'], ['agrodeals', 'AgroDeals'], ['local', 'Local']];
-// Phase C: real seller Store profile (the counterpart to sprofileHtml() below, which is sample/preview-only).
-// Built entirely from data already loaded for the Shop/Stores tabs (S.listings, VF's already-loaded verified-seller
-// set) -- no new Supabase query, RPC, schema or RLS change. Deliberately does NOT show followers, a star rating,
-// "Chat", or favourites: those fields don't exist for real sellers, unlike the four sample stores' own in-memory
-// counters, so this view never invents them. S.listings is already ordered newest-first (loadListings() queries
-// `order('created_at', ascending:false)` and toListing() preserves that order), so filtering by owner keeps that
-// same recency order with no extra sort and no need for a created_at field on the mapped listing objects.
-const realStoreHtml = (ownerId) => {
+// 2026-12-03: Store Profile redesign, matching the approved screenshot (circular photo, verification badge,
+// Followers/Products/Rating stats, yellow Follow + outlined Chat, Store/Products/Category tabs, 2-col product
+// grid with a heart + live like count on each card). Replaces the old realStoreHtml() (Phase C), which never
+// invented Followers/Rating/Chat because none of that existed yet for real sellers. It all exists for real now:
+// -- Followers is the real, database-backed engagements follow count added earlier today (engCount('follow',
+//    'seller', ownerId)) -- the exact same counter cardHtml()'s own Follow button reads/writes, so following a
+//    seller from a product card and from their Store Profile page are the same follow, not two separate ones.
+// -- Rating has no real backend (no reviews/ratings table exists, and adding one is outside this page's scope)
+//    -- shown as "New" rather than ever inventing a number. Flagged plainly, not hidden.
+// -- "Online Store" in the screenshot was a label for that one example business -- there's no real per-seller
+//    tagline field to show instead, so this uses VF.badge()'s already-real verified/not-verified status rather
+//    than fabricate one.
+// -- Chat opens the exact same real, existing seller_contact flow as the old "📞 Contact" button (phone + their
+//    real WhatsApp button if they've enabled one) -- there is no in-app messaging system in this app to open a
+//    "conversation" inside, so Chat here means the real channels a buyer can actually reach this seller on,
+//    not a new fabricated inbox. Happy to scope a real in-app chat as its own project if that's wanted instead.
+// Built entirely from data already loaded for the Shop/Stores tabs (S.listings, VF's verified-seller set,
+// S.eng from the engagements system) -- no new Supabase query, RPC, schema or RLS change beyond the
+// already-proposed-but-unapplied engagements table (supabase/proposals/engagements-likes-follows.sql).
+const storeProfileHtml = (ownerId) => {
   const mine = all().filter((p) => p.owner == ownerId);
-  if (!mine.length) return `<h2>${esc(t('stores'))}</h2><p class="mut">${t('none')}</p>`;
+  if (!mine.length) return `<button class="lk" data-a="storeback">← ${t('sBack')}</button><h2>${esc(t('stores'))}</h2><p class="mut">${t('none')}</p>`;
   const rep = mine[0]; // most recent listing: source for the real seller/business name and county shown above
   const withPhoto = mine.find((p) => (p.ph || []).length); // first (most recent) listing that has a real photo
   const headerImg = withPhoto ? (withPhoto.ph.find((x) => x.id == withPhoto.cv) || withPhoto.ph[0]) : null;
-  return `<div class="stores-redesign"><div class="store-hero"><div class="ic">${headerImg ? `<img src="${esc(headerImg.u)}" alt="">` : `<div class="em" aria-hidden="true">${rep.e}</div>`}</div><div class="pn">${esc(rep.s)}${VF.badge(ownerId)}</div><div class="mut">📍 ${esc(rep.y)}</div><div class="stat3"><div><b>${mine.length}</b><span>${t(mine.length == 1 ? 'sListing' : 'sListings')}</span></div></div><div class="row"><button class="btn" data-a="contact" data-id="${rep.id}">📞 ${t('contact')}</button>${VF.waBtn(ownerId, rep.s, '')}</div></div><div class="sprod">${mine.map((p) => `<div class="card">${mediaOf(p)}<div class="pn">${esc(p.n)}</div><div class="price">${KES(p.p)} <span class="mut">/ ${esc(p.u)}</span></div></div>`).join('')}</div></div>`;
+  const verified = !!VF.badge(ownerId);
+  const following = engMine('follow', 'seller', ownerId), followerN = engCount('follow', 'seller', ownerId);
+  const tab = S.storeProfTab || 'store';
+  const justIn = mine.slice(0, 4); // "Just In": the 4 most recent (mine is already newest-first)
+  const byCat = S.storeCat && S.storeCat != 'all' ? mine.filter((p) => p.c == S.storeCat) : mine;
+  // .prodc modifier (not plain .sprod .card, which sprofileHtml()'s SAMPLE_STORES view above still uses
+  // untouched) -- scoped CSS below sizes mediaOf(p)'s real .cvb photo button/.em fallback for this 2-col grid,
+  // the same box-sizing fix already applied to Browse's grid so a no-photo card isn't short/mis-shaped.
+  const prodCard = (p) => { const liked = engMine('like', 'product', p.id), likeN = engCount('like', 'product', p.id); return `<div class="card prodc" data-a="sprodopen" data-id="${p.id}">${mediaOf(p)}<button class="heart" data-a="prodlike" data-id="${p.id}" aria-pressed="${liked}" aria-label="${liked ? t('liked') : t('like')} ${esc(p.n)}, ${likeN} likes" onclick="event.stopPropagation()">${liked ? '❤️' : '🤍'}<span class="eng-n">${likeN}</span></button><div class="pn">${esc(p.n)}</div><div class="price">${KES(p.p)} <span class="mut">/ ${esc(p.u)}</span></div></div>`; };
+  const body = tab == 'category'
+    ? `<div class="chips cat-strip" role="group">${CATS.map((c) => `<button class="chip" aria-pressed="${(S.storeCat || 'all') == c}" data-a="stprofCat" data-v="${c}">${t(c)}</button>`).join('')}</div><div class="sprod">${byCat.length ? byCat.map(prodCard).join('') : `<p class="mut">${t('sNoProducts')}</p>`}</div>`
+    : tab == 'products'
+    ? `<div class="sprod">${mine.map(prodCard).join('')}</div>`
+    : `<div class="store-sec-h"><h3>${t('sJustIn')}</h3>${mine.length > 4 ? `<button class="lk" data-a="stprofTab" data-v="products">${t('sSeeAll')} →</button>` : ''}</div><div class="sprod">${justIn.map(prodCard).join('')}</div>`;
+  return `<div class="stores-redesign"><button class="lk back-a" data-a="storeback" aria-label="${t('sBack')}">←</button><div class="store-hero"><div class="ic">${headerImg ? `<img src="${esc(headerImg.u)}" alt="">` : `<div class="em" aria-hidden="true">${rep.e}</div>`}</div><div class="pn">${esc(rep.s)}${VF.badge(ownerId)}</div><div class="mut">${verified ? t('sVerifiedSeller') : t('sSeller')}</div><div class="stat3"><div><b>${followerN}</b><span>${t('sFollowers')}</span></div><div><b>${mine.length}</b><span>${t('sProducts')}</span></div><div><b>${t('sNew')}</b><span>${t('sRating')}</span></div></div><div class="row"><button class="btn follow${following ? ' on' : ''}" data-a="prodfollow" data-id="${esc(ownerId)}">${following ? '✓ ' + t('mktFollowing') : t('mktFollow')}</button><button class="btn out" data-a="contact" data-id="${rep.id}">💬 ${t('sChat')}</button></div></div><div class="store-tabs" role="group"><button class="chip" aria-pressed="${tab == 'store'}" data-a="stprofTab" data-v="store">${t('sTabStore')}</button><button class="chip" aria-pressed="${tab == 'products'}" data-a="stprofTab" data-v="products">${t('sTabProducts')}</button><button class="chip" aria-pressed="${tab == 'category'}" data-a="stprofTab" data-v="category">${t('sTabCategory')}</button></div>${body}</div>`;
 };
+A.sprodopen = (d) => { const p = findL(d.id); if (!p) return; dlgOpen(`<h2>${esc(p.n)}</h2><div class="grid soone">${cardHtml(p)}</div>`); };
 // Visual-only interaction state: in-memory Sets, nothing persisted beyond this browser tab's session, no Supabase
 // read or write of any kind. Lazily created on first use so the large shared S object above is never touched.
 const sampleFollows = () => (S.sampleFollows || (S.sampleFollows = new Set()));
@@ -917,7 +948,12 @@ A.sprofile = (d) => {
 // filter buttons. SAMPLE_STORES, sprofileHtml(), A.sprofile/A.sfollow/A.sfav/A.sfilt, sampleFollows()/sampleFavs()
 // and STORE_KINDS are left defined below, just unreferenced from the UI now -- nothing else in the app calls them.
 // "All Stores" (the real seller directory) markup below is unchanged, character-for-character, from before.
+// 2026-12-03: when a store profile has been opened (S.storeProfileId, set by A.rprofile), show that page
+// instead of the directory -- same 'stores' tab throughout, so the bottom nav's Stores indicator stays active
+// and the nav itself stays functional, exactly like the approved screenshot. A.storeback (the page's own "←"
+// button) clears S.storeProfileId to come back here.
 V.stores = () => {
+  if (S.storeProfileId) return storeProfileHtml(S.storeProfileId);
   const real = storeList();
   return `<div class="stores-redesign"><h2>${esc(t('stores'))}</h2><h3>All Stores</h3><div class="card">${!S.loaded ? `<p class="mut">…</p>` : real.length ? real.map((p) => { const n = all().filter((x) => x.owner == p.owner).length; return `<div class="tr"><div><div class="pn"><button class="lk sl" data-a="sinfo" data-id="${p.id}">${esc(p.s)}</button>${VF.badge(p.owner)}</div><div class="mut">📍 ${esc(p.y)} · ${n} ${t(n == 1 ? 'sListing' : 'sListings')}</div></div><button class="btn out" data-a="sshop" data-id="${p.id}">${t('sSee')}</button></div>`; }).join('') : `<p class="mut">${t('none')}</p>`}</div></div>`;
 };

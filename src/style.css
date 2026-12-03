@@ -393,6 +393,27 @@ textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:1
 .stores-redesign .btn.out{border-radius:999px;border-width:1.5px}
 .stores-redesign .sprod .card{border-radius:16px;border-color:transparent;box-shadow:0 8px 20px -14px rgba(10,30,20,.3)}
 .stores-redesign .store-hero{border-radius:18px}
+/* ---------------------------------------------------------------- Store Profile page (2026-12-03), matching
+   the approved screenshot: back arrow, yellow Follow + outlined Chat, Store/Products/Category tabs, and a
+   2-col product grid (.prodc) sized for mediaOf()'s real .cvb photo button/.em fallback -- the same fix already
+   applied to Browse's grid, scoped here instead so sprofileHtml()'s own SAMPLE_STORES card/.ic styling above is
+   completely untouched. */
+.stores-redesign .back-a{font-size:22px;line-height:1;padding:6px 8px 10px 0;display:inline-block;text-decoration:none;color:var(--tx)}
+.stores-redesign .store-sec-h .lk{text-decoration:none;color:var(--sun);font-weight:700;font-size:13px}
+.stores-redesign .btn.follow{background:var(--sun);color:#2b1d00}
+.stores-redesign .btn.follow.on{background:var(--card);border:1.5px solid var(--sun);color:var(--tx)}
+.stores-redesign .store-tabs{display:flex;gap:4px;margin:14px 0 4px;border-bottom:1px solid var(--bd)}
+.stores-redesign .store-tabs .chip{flex:1;text-align:center;background:none;border:0;border-radius:0;border-bottom:3px solid transparent;padding:10px 4px;font-weight:700;color:var(--mut);min-height:40px}
+.stores-redesign .store-tabs .chip[aria-pressed=true]{color:var(--sun);border-bottom-color:var(--sun)}
+.stores-redesign .store-sec-h{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.stores-redesign .store-sec-h h3{margin:0}
+.stores-redesign .sprod .card.prodc{padding-top:0}
+.stores-redesign .sprod .card.prodc>.cvb,.stores-redesign .sprod .card.prodc>.em{display:block;width:100%;aspect-ratio:4/3;border-radius:12px 12px 0 0;margin:0 0 6px;overflow:hidden}
+.stores-redesign .sprod .card.prodc>.em{display:flex;align-items:center;justify-content:center;background:var(--gl)}
+.stores-redesign .sprod .card.prodc>.cvb img{width:100%;height:100%;object-fit:cover}
+.stores-redesign .sprod .card.prodc{padding-left:0;padding-right:0;padding-bottom:10px;overflow:hidden}
+.stores-redesign .sprod .card.prodc .pn,.stores-redesign .sprod .card.prodc .price{padding:0 10px}
+.stores-redesign .sprod .card.prodc .heart{position:absolute;top:6px;right:6px;background:rgba(255,255,255,.85);border-radius:999px;display:flex;align-items:center;gap:2px;padding:2px 6px}
 
 /* ------------------------------------------------------------------ Home screen redesign (2026-12-02, per the
    attached visual reference). Scoped under .home-redesign (V.shop in main.js, Home tab only) -- Browse keeps its
